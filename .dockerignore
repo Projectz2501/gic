@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+backups
+src/.git
+src/.env
+src/.env.*
+src/vendor
+src/writable
+src/tests
+src/build
+src/.phpunit.cache

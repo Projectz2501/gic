@@ -1,0 +1,19 @@
+services:
+  app:
+    build:
+      target: development
+      args:
+        LOCAL_UID: ${LOCAL_UID:-1000}
+        LOCAL_GID: ${LOCAL_GID:-1000}
+    environment:
+      CI_ENVIRONMENT: development
+    volumes:
+      - type: bind
+        source: ./src
+        target: /var/www/html
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./scripts
+        target: /opt/gic
+        read_only: true

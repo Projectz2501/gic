@@ -1,0 +1,53 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: production
+      args:
+        PHP_IMAGE: ${PHP_IMAGE:-php:8.5.12-apache-bookworm}
+        COMPOSER_IMAGE: ${COMPOSER_IMAGE:-composer:2.11.1}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    environment:
+      CI_ENVIRONMENT: production
+      app_baseURL: ${APP_BASE_URL:-http://localhost:8080/}
+      app_indexPage: ""
+      database_default_hostname: db
+      database_default_port: "3306"
+      database_default_database: ${DB_DATABASE:-gic}
+      database_default_username: ${DB_USERNAME:-gic}
+      database_default_password: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      database_default_DBDriver: MySQLi
+      database_default_charset: utf8mb4
+      database_default_DBCollat: utf8mb4_unicode_ci
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/health') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 6
+    restart: unless-stopped
+
+  db:
+    image: ${MYSQL_IMAGE:-mysql:8.4.13}
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-gic}
+      MYSQL_USER: ${DB_USERNAME:-gic}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql --protocol=TCP --host=127.0.0.1 --user=\"$${MYSQL_USER}\" --database=\"$${MYSQL_DATABASE}\" --execute='SELECT 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  mysql_data:

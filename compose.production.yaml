@@ -1,0 +1,11 @@
+services:
+  app:
+    build:
+      target: production
+    environment:
+      CI_ENVIRONMENT: production
+    volumes:
+      - writable_data:/var/www/html/writable
+
+volumes:
+  writable_data:

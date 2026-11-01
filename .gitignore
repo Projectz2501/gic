@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+!.env.production.example
+/src/vendor/
+/src/writable/
+/backups/
+/src/.phpunit.cache/
+/src/build/
+/src/tests/_support/_generated/
+.DS_Store
+Thumbs.db
+/.gic-initializing
