@@ -13,7 +13,7 @@
                 </ul>
             </div>
         <?php endif; ?>
-        <form action="<?= esc(site_url($userId === null ? 'users' : 'users/' . $userId), 'attr') ?>" method="post">
+        <form action="<?= esc(site_url($formPath), 'attr') ?>" method="post">
             <?= csrf_field() ?>
             <?php foreach (['name' => 'Full name', 'username' => 'Username', 'email' => 'Email'] as $field => $label): ?>
                 <div class="mb-3">
@@ -44,7 +44,8 @@
                     autocomplete="new-password" <?= $userId === null ? 'required' : '' ?>>
             </div>
             <button type="submit" class="btn btn-primary"><?= $userId === null ? 'Create user' : 'Save changes' ?></button>
-            <a class="btn btn-outline-secondary" href="<?= esc(site_url('users'), 'attr') ?>">Cancel</a>
+            <a class="btn btn-outline-secondary"
+                href="<?= esc(can_access(\App\Models\ResourceModel::USER_VIEW) ? site_url('users') : site_url(), 'attr') ?>">Cancel</a>
         </form>
     </div>
 </div>

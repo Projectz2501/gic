@@ -5,8 +5,10 @@ namespace App\Controllers;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
 use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\Validation\ValidationInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -27,7 +29,7 @@ abstract class BaseController extends Controller
      * The creation of dynamic property is deprecated in PHP 8.2.
      */
 
-    // protected $session;
+    protected ValidationInterface $validation;
 
     /**
      * @param CLIRequest|IncomingRequest $request
@@ -43,7 +45,16 @@ abstract class BaseController extends Controller
         // Caution: Do not edit this line.
         parent::initController($request, $response, $logger);
 
-        // Preload any models, libraries, etc, here.
-        // $this->session = service('session');
+        $this->validation = service('validation');
+    }
+
+    protected function redirectWithFormErrors(string $path, array $input, array $errors): RedirectResponse
+    {
+        return redirect()->to(site_url($path))->with('form:' . $path, ['input' => $input, 'errors' => $errors]);
+    }
+
+    protected function formState(string $path): array
+    {
+        return session()->getFlashdata('form:' . $path) ?? ['input' => [], 'errors' => []];
     }
 }

@@ -4,62 +4,57 @@ namespace App\Controllers;
 
 use App\Libraries\AccountForm;
 use App\Models\UserModel;
+use App\Validation\FormRules;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class Register extends BaseController
 {
-    public function index(): ResponseInterface
+    public function add(): ResponseInterface
     {
         if (session()->has('user_id')) {
             return redirect()->to(site_url());
         }
+        if ($this->request->is('post')) {
+            return $this->register();
+        }
 
-        return $this->form();
+        $state = $this->formState('signup');
+
+        return $this->response->setHeader('Cache-Control', 'no-store')->setBody(view('signup', [
+            'account' => $state['input'],
+            'errors' => $state['errors'],
+            'passwordRequirements' => FormRules::PASSWORD_REQUIREMENTS,
+        ]));
     }
 
-    public function create(): ResponseInterface
+    private function register(): ResponseInterface
     {
-        if (session()->has('user_id')) {
-            return redirect()->to(site_url());
-        }
-
-        $account = AccountForm::details($this->request);
-        $password = $this->request->getPost('password');
-        $confirmation = $this->request->getPost('password_confirmation');
-        $users = model(UserModel::class);
-        $errors = AccountForm::errors($account, $password, $confirmation);
-        if ($errors !== []) {
-            return $this->form($account, $errors, 422);
+        $input = AccountForm::input($this->request);
+        $account = AccountForm::normalize($input);
+        $password = $this->request->getPost('password') ?? '';
+        $data = $account + [
+            'password' => $password,
+            'password_confirmation' => $this->request->getPost('password_confirmation') ?? '',
+        ];
+        if (! $this->validation->run($data, 'register')) {
+            return $this->redirectWithFormErrors('signup', $input, $this->validation->getErrors());
         }
 
         try {
-            if ($users->createAccount($account, $password) !== false) {
+            if (model(UserModel::class)->createAccount($account, $password) !== false) {
                 return redirect()->to(site_url('login'))
                     ->with('login_notice', 'Account created. Sign in to continue.');
             }
 
-            if ((int) db_connect()->error()['code'] !== 1062) {
-                return $this->form($account, ['account' => 'Could not create the account.'], 500);
-            }
+            $errorCode = (int) db_connect()->error()['code'];
         } catch (DatabaseException $exception) {
-            if ($exception->getCode() !== 1062) {
-                throw $exception;
-            }
+            $errorCode = $exception->getCode();
+            log_message('error', 'Registration failed with database code {code}.', ['code' => $errorCode]);
         }
 
-        return $this->form($account, ['account' => 'That username or email is already in use.'], 422);
-    }
+        $error = $errorCode === 1062 ? 'That username or email is already in use.' : 'Could not create the account.';
 
-    private function form(array $account = [], array $errors = [], int $status = 200): ResponseInterface
-    {
-        return $this->response
-            ->setStatusCode($status)
-            ->setHeader('Cache-Control', 'no-store')
-            ->setBody(view('signup', [
-                'account' => $account,
-                'errors' => $errors,
-                'passwordRequirements' => AccountForm::PASSWORD_REQUIREMENTS,
-            ]));
+        return $this->redirectWithFormErrors('signup', $input, ['account' => $error]);
     }
 }

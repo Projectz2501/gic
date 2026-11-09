@@ -40,9 +40,8 @@ class Login extends BaseController
         $throttleKey = 'login-' . hash('sha256', $this->request->getIPAddress());
 
         if (service('throttler')->check($throttleKey, 10, 60)
-            && $identifier !== '' && strlen($identifier) <= 100
-            && is_string($password) && $password !== '' && strlen($password) <= 72
-            && ! str_contains($password, "\0")
+            && strlen($identifier) <= 100
+            && $this->validation->run(['identifier' => $identifier, 'password' => $password], 'login')
         ) {
             $field = str_contains($identifier, '@') ? 'email' : 'username';
             $user = model(UserModel::class)->where($field, $identifier)->first();

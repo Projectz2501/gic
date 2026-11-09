@@ -1,57 +1,53 @@
 <?= $this->extend('layouts/app') ?>
 
 <?= $this->section('content') ?>
-<h1 class="h2 mb-3">Roles</h1>
-<p class="text-secondary mb-4">Choose the resources each role can access, then assign the role on the Users page.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h2 mb-0">Roles</h1>
+    <?php if ($canAdd): ?>
+        <a class="btn btn-primary" href="<?= esc(site_url('roles/new'), 'attr') ?>">Create role</a>
+    <?php endif; ?>
+</div>
 <?php if ($notice !== null): ?>
     <div class="alert alert-success" role="status"><?= esc($notice) ?></div>
 <?php endif; ?>
-<?php if ($error !== null): ?>
-    <div class="alert alert-warning" role="alert"><?= esc($error) ?></div>
-<?php endif; ?>
-<div class="row g-3">
-    <?php foreach (array_merge([['role_id' => null, 'name' => '']], $roles) as $role): ?>
-        <?php
-        $roleId = $role['role_id'];
-        $formId = $roleId ?? 'new';
-        $locked = $role['name'] === \App\Models\RoleModel::ADMINISTRATOR;
-        $selected = $assignments[$roleId] ?? [];
-        ?>
-        <div class="col-12 col-xl-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body p-3 p-md-4">
-                    <h2 class="h5"><?= esc($roleId === null ? 'Create a role' : $role['name']) ?></h2>
-                    <form action="<?= esc(site_url($roleId === null ? 'roles' : 'roles/' . $roleId), 'attr') ?>" method="post">
-                        <?= csrf_field() ?>
-                        <label class="form-label" for="role-name-<?= esc($formId, 'attr') ?>">Role name</label>
-                        <input class="form-control mb-3" id="role-name-<?= esc($formId, 'attr') ?>" name="name"
-                            value="<?= esc($role['name'], 'attr') ?>" maxlength="100" <?= $locked ? 'disabled' : 'required' ?>>
-                        <fieldset <?= $locked ? 'disabled' : '' ?>>
-                            <legend class="fs-6 fw-semibold">Resources</legend>
-                            <?php foreach ($resources as $resource): ?>
-                                <?php $checkboxId = 'role-' . $formId . '-resource-' . $resource['resource_id']; ?>
-                                <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="<?= esc($checkboxId, 'attr') ?>"
-                                        name="resources[]" value="<?= esc($resource['resource_id'], 'attr') ?>"
-                                        <?= in_array((int) $resource['resource_id'], $selected, true) ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="<?= esc($checkboxId, 'attr') ?>">
-                                        <code><?= esc($resource['code']) ?></code>
-                                        <span class="d-block small text-secondary"><?= esc($resource['description']) ?></span>
-                                    </label>
-                                </div>
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" aria-label="Roles">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Role name</th>
+                    <th scope="col">Resources</th>
+                    <?php if ($canEdit): ?>
+                        <th scope="col">Actions</th>
+                    <?php endif; ?>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($roles as $role): ?>
+                    <tr>
+                        <th scope="row"><?= esc($role['name']) ?></th>
+                        <td>
+                            <?php foreach ($grants[$role['role_id']] ?? [] as $id): ?>
+                                <code class="d-inline-block me-2"><?= esc($resources[$id]) ?></code>
                             <?php endforeach; ?>
-                        </fieldset>
-                        <?php if ($locked): ?>
-                            <p class="small text-secondary mb-0 mt-3">Built-in role</p>
-                        <?php else: ?>
-                            <button type="submit" class="btn btn-primary mt-3">
-                                <?= $roleId === null ? 'Create role' : 'Save role' ?>
-                            </button>
+                            <?php if (empty($grants[$role['role_id']])): ?>
+                                <span class="text-secondary">No resources</span>
+                            <?php endif; ?>
+                        </td>
+                        <?php if ($canEdit): ?>
+                            <td>
+                                <?php if ($role['name'] === \App\Models\RoleModel::ADMINISTRATOR): ?>
+                                    <span class="text-secondary">Built-in role</span>
+                                <?php elseif (role_within_scope($role['role_id'], $grants)): ?>
+                                    <a class="btn btn-sm btn-outline-primary"
+                                        href="<?= esc(site_url('roles/' . $role['role_id'] . '/edit'), 'attr') ?>">Edit</a>
+                                <?php endif; ?>
+                            </td>
                         <?php endif; ?>
-                    </form>
-                </div>
-            </div>
-        </div>
-    <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
 <?= $this->endSection() ?>

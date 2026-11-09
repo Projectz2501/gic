@@ -3,7 +3,7 @@
 <?= $this->section('content') ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <h1 class="h2 mb-0">Users</h1>
-    <?php if ($canAssign): ?>
+    <?php if ($canAdd): ?>
         <a class="btn btn-primary" href="<?= esc(site_url('users/new'), 'attr') ?>">Create user</a>
     <?php endif; ?>
 </div>
@@ -27,20 +27,26 @@
                     <th scope="col">Created at</th>
                     <th scope="col">Updated by</th>
                     <th scope="col">Updated at</th>
-                    <?php if ($canAssign): ?>
+                    <?php if ($canEdit || $canDelete): ?>
                         <th scope="col">Actions</th>
                     <?php endif; ?>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($users as $user): ?>
+                    <?php
+                    $inScope = role_within_scope($user['role_id'], $grants);
+                    $isCurrentUser = (int) $user['user_id'] === $currentUserId;
+                    $selectedRole = $roleInput !== null && (int) $user['user_id'] === $roleInput['user_id']
+                        ? $roleInput['role_id'] : $user['role_id'];
+                    ?>
                     <tr>
                         <td><?= esc($user['user_id']) ?></td>
                         <th scope="row"><?= esc($user['name']) ?></th>
                         <td><?= esc($user['username'] ?? '—') ?></td>
                         <td><?= esc($user['email']) ?></td>
                         <td>
-                            <?php if ($canAssign && (int) $user['user_id'] !== $currentUserId): ?>
+                            <?php if ($canAssign && $inScope && ! $isCurrentUser): ?>
                                 <form class="d-flex gap-2" method="post"
                                     action="<?= esc(site_url('users/' . $user['user_id'] . '/role'), 'attr') ?>">
                                     <?= csrf_field() ?>
@@ -49,7 +55,7 @@
                                         <option value="">No role</option>
                                         <?php foreach ($roles as $role): ?>
                                             <option value="<?= esc($role['role_id'], 'attr') ?>"
-                                                <?= (int) $role['role_id'] === (int) $user['role_id'] ? 'selected' : '' ?>>
+                                                <?= (int) $role['role_id'] === (int) $selectedRole ? 'selected' : '' ?>>
                                                 <?= esc($role['name']) ?>
                                             </option>
                                         <?php endforeach; ?>
@@ -64,12 +70,14 @@
                         <td class="text-nowrap"><?= esc($user['created_at']) ?></td>
                         <td><?= esc($user['updated_by'] ?? '—') ?></td>
                         <td class="text-nowrap"><?= esc($user['updated_at']) ?></td>
-                        <?php if ($canAssign): ?>
+                        <?php if ($canEdit || $canDelete): ?>
                             <td>
                                 <div class="d-flex gap-2">
-                                    <a class="btn btn-sm btn-outline-primary"
-                                        href="<?= esc(site_url('users/' . $user['user_id'] . '/edit'), 'attr') ?>">Edit</a>
-                                    <?php if ((int) $user['user_id'] !== $currentUserId): ?>
+                                    <?php if ($canEdit && $inScope): ?>
+                                        <a class="btn btn-sm btn-outline-primary"
+                                            href="<?= esc(site_url('users/' . $user['user_id'] . '/edit'), 'attr') ?>">Edit</a>
+                                    <?php endif; ?>
+                                    <?php if ($canDelete && $inScope && ! $isCurrentUser): ?>
                                         <form method="post" onsubmit="return confirm('Delete this user?')"
                                             action="<?= esc(site_url('users/' . $user['user_id'] . '/delete'), 'attr') ?>">
                                             <?= csrf_field() ?>

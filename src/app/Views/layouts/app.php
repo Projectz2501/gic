@@ -1,3 +1,4 @@
+<?php use App\Models\ResourceModel; ?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -15,15 +16,19 @@
                 <a href="<?= esc(site_url(), 'attr') ?>"
                     class="nav-link text-white<?= $activePage === 'home' ? ' active' : '' ?>"
                     <?= $activePage === 'home' ? 'aria-current="page"' : '' ?>>Home</a>
-                <?php if (can_access(\App\Models\ResourceModel::USERS_VIEW, \App\Models\ResourceModel::ACCESS_MANAGE)): ?>
+                <?php if (can_access(ResourceModel::USER_VIEW)): ?>
                     <a href="<?= esc(site_url('users'), 'attr') ?>"
                         class="nav-link text-white<?= $activePage === 'users' ? ' active' : '' ?>"
                         <?= $activePage === 'users' ? 'aria-current="page"' : '' ?>>Users</a>
+                <?php elseif (can_access(ResourceModel::USER_ADD)): ?>
+                    <a href="<?= esc(site_url('users/new'), 'attr') ?>" class="nav-link text-white">Create user</a>
                 <?php endif; ?>
-                <?php if (can_access(\App\Models\ResourceModel::ACCESS_MANAGE)): ?>
+                <?php if (can_access(ResourceModel::ROLE_VIEW)): ?>
                     <a href="<?= esc(site_url('roles'), 'attr') ?>"
                         class="nav-link text-white<?= $activePage === 'roles' ? ' active' : '' ?>"
                         <?= $activePage === 'roles' ? 'aria-current="page"' : '' ?>>Roles</a>
+                <?php elseif (can_access(ResourceModel::ROLE_ADD)): ?>
+                    <a href="<?= esc(site_url('roles/new'), 'attr') ?>" class="nav-link text-white">Create role</a>
                 <?php endif; ?>
             </nav>
             <form class="mt-auto pt-3" action="<?= esc(site_url('logout'), 'attr') ?>" method="post">

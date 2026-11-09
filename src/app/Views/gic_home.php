@@ -1,6 +1,11 @@
 <?= $this->extend('layouts/app') ?>
 
 <?= $this->section('content') ?>
+<?php foreach (['user_notice' => 'success', 'role_notice' => 'success', 'user_error' => 'warning'] as $key => $color): ?>
+    <?php if ($message = session()->getFlashdata($key)): ?>
+        <div class="alert alert-<?= esc($color, 'attr') ?>" role="status"><?= esc($message) ?></div>
+    <?php endif; ?>
+<?php endforeach; ?>
 <div class="card border-0 shadow-sm" style="max-width: 44rem">
     <div class="card-body p-4 p-md-5">
         <h1 class="h2">Welcome to GIC</h1>

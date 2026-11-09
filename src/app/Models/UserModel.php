@@ -27,18 +27,18 @@ class UserModel extends Model
         return $this->insert($account);
     }
 
-    public function updateAccount(int $userId, array $account, #[\SensitiveParameter] ?string $password): bool
+    public function updateAccount(int $userId, array $account, #[\SensitiveParameter] ?string $password, ?int $roleId): bool
     {
         if ($password !== null) {
             $account['password'] = $this->hashPassword($password);
         }
 
-        return $this->where('deleted_at', null)->update($userId, $account);
+        return $this->where('deleted_at', null)->where('role_id', $roleId)->update($userId, $account);
     }
 
-    public function deleteAccount(int $userId, int $actorId): bool
+    public function deleteAccount(int $userId, int $actorId, ?int $roleId): bool
     {
-        $this->builder()->set('updated_by', $actorId);
+        $this->builder()->set('updated_by', $actorId)->where('role_id', $roleId);
 
         return $this->delete($userId);
     }

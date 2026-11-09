@@ -219,7 +219,7 @@ This starter supplies Docker configuration and initialization tools. The first s
 
     Use **Roles** to create roles and select their permissions. Use **Users** to assign a role to an account.
 
-    To protect a new action, register its uppercase resource code and description in a migration. Grant the resource to the appropriate roles and add the `resource:YOUR_CODE` filter after `auth` on the route.
+    To protect a new action, register its module, uppercase resource code, and description in a migration. Grant the resource to the appropriate roles and add the `resource:YOUR_CODE` filter after `auth` on the route.
 
     For an intentional PHP dependency update:
 

@@ -4,65 +4,111 @@ namespace App\Controllers;
 
 use App\Models\ResourceModel;
 use App\Models\RoleModel;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 
 class Roles extends BaseController
 {
-    public function index(): string
+    public function list(): string
     {
-        $assignments = [];
-        foreach (db_connect()->table('role_resource')->get()->getResultArray() as $grant) {
-            $assignments[$grant['role_id']][] = (int) $grant['resource_id'];
-        }
+        $resources = model(ResourceModel::class);
+        $byId = array_column($resources->orderBy('module')->orderBy('code')->findAll(), 'code', 'resource_id');
 
         return view('roles', [
             'activePage' => 'roles',
             'pageTitle' => 'Roles',
             'roles' => model(RoleModel::class)->orderBy('name')->findAll(),
-            'resources' => model(ResourceModel::class)->orderBy('code')->findAll(),
-            'assignments' => $assignments,
+            'resources' => $byId,
+            'grants' => $resources->grantsByRole(),
+            'canAdd' => can_access(ResourceModel::ROLE_ADD),
+            'canEdit' => can_access(ResourceModel::ROLE_EDIT),
             'notice' => session()->getFlashdata('role_notice'),
-            'error' => session()->getFlashdata('role_error'),
         ]);
     }
 
-    public function save(?int $roleId = null): RedirectResponse
+    public function add(): ResponseInterface
     {
-        $roles = model(RoleModel::class);
-        if ($roleId !== null) {
-            $role = $roles->find($roleId);
-            if ($role === null) {
-                throw PageNotFoundException::forPageNotFound();
-            }
-            if ($role['name'] === RoleModel::ADMINISTRATOR) {
-                return permission_denied();
-            }
+        $path = 'roles/new';
+        $grants = model(ResourceModel::class)->grantsByRole();
+        if ($this->request->is('post')) {
+            return $this->saveRole($path, 'roleAdd', $grants);
         }
 
-        $redirect = redirect()->to(site_url('roles'));
+        return $this->form($path, $grants);
+    }
+
+    public function edit(int $roleId): ResponseInterface
+    {
+        $role = model(RoleModel::class)->find($roleId);
+        if ($role === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $grants = model(ResourceModel::class)->grantsByRole();
+        if ($role['name'] === RoleModel::ADMINISTRATOR || ! role_within_scope($roleId, $grants)) {
+            return permission_denied();
+        }
+
+        $path = 'roles/' . $roleId . '/edit';
+        if ($this->request->is('post')) {
+            return $this->saveRole($path, 'roleEdit', $grants, $roleId);
+        }
+
+        return $this->form($path, $grants, $role);
+    }
+
+    private function saveRole(string $path, string $rules, array $grants, ?int $roleId = null): RedirectResponse
+    {
         $name = $this->request->getPost('name');
-        $name = is_string($name) ? trim($name) : '';
-        if ($name === '' || mb_strlen($name) > 100) {
-            return $redirect->with('role_error', 'Enter a role name of up to 100 characters.');
-        }
-
+        $name = is_string($name) ? $name : '';
         $selected = $this->request->getPost('resources') ?? [];
-        if (! is_array($selected)) {
-            return $redirect->with('role_error', 'Select permissions from the resource list.');
-        }
-        $resourceIds = array_map(static fn ($value) => filter_var($value, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]), $selected);
-        $availableIds = model(ResourceModel::class)->findColumn('resource_id') ?? [];
-        if (in_array(false, $resourceIds, true) || array_diff($resourceIds, $availableIds) !== []) {
-            return $redirect->with('role_error', 'Select permissions from the resource list.');
+        $input = ['name' => $name, 'resources' => is_array($selected) ? array_filter($selected, 'is_scalar') : []];
+        $name = trim($name);
+        if (! $this->validation->run(['role_id' => $roleId, 'name' => $name, 'resources' => $selected], $rules)) {
+            return $this->redirectWithFormErrors($path, $input, $this->validation->getErrors());
         }
 
-        if (! $roles->saveWithResources($roleId, $name, array_values(array_unique($resourceIds)))) {
-            return $redirect->with('role_error', 'The role could not be saved. Use a unique role name.');
+        $resourceIds = array_values(array_unique(array_map('intval', $selected)));
+        if (array_diff($resourceIds, $grants[session()->get('role_id')] ?? []) !== []) {
+            return permission_denied();
         }
 
-        return $redirect->with('role_notice', 'Role saved.');
+        try {
+            if (model(RoleModel::class)->saveWithResources($roleId, $name, $resourceIds)) {
+                return redirect()->to(can_access(ResourceModel::ROLE_VIEW) ? site_url('roles') : site_url())
+                    ->with('role_notice', 'Role saved.');
+            }
+        } catch (DatabaseException $exception) {
+            log_message('error', 'Role save failed with database code {code}.', ['code' => $exception->getCode()]);
+        }
+
+        return $this->redirectWithFormErrors($path, $input, ['role' => 'The role could not be saved. Check that the name is unique.']);
+    }
+
+    private function form(string $path, array $grants, array $role = []): ResponseInterface
+    {
+        $state = $this->formState($path);
+        $roleId = $role['role_id'] ?? null;
+        $allowedIds = $grants[session()->get('role_id')] ?? [];
+        $modules = [];
+        if ($allowedIds !== []) {
+            $resources = model(ResourceModel::class)->whereIn('resource_id', $allowedIds)
+                ->orderBy('module')->orderBy('code')->findAll();
+            foreach ($resources as $resource) {
+                $modules[$resource['module']][] = $resource;
+            }
+        }
+
+        return $this->response->setBody(view('role_form', [
+            'activePage' => 'roles',
+            'pageTitle' => $roleId === null ? 'Create role' : 'Edit role',
+            'formPath' => $path,
+            'name' => $state['input']['name'] ?? $role['name'] ?? '',
+            'selected' => array_map('intval', $state['input']['resources'] ?? $grants[$roleId] ?? []),
+            'errors' => $state['errors'],
+            'modules' => $modules,
+        ]));
     }
 }

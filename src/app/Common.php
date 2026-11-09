@@ -35,3 +35,8 @@ function permission_denied(): RedirectResponse
 {
     return redirect()->to(site_url('permission-denied'));
 }
+
+function role_within_scope(?int $roleId, array $grants): bool
+{
+    return array_diff($grants[$roleId] ?? [], $grants[session()->get('role_id')] ?? []) === [];
+}
