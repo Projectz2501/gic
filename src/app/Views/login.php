@@ -15,6 +15,9 @@
                 <?php if ($warning !== null): ?>
                     <div class="alert alert-warning" role="alert"><?= esc($warning) ?></div>
                 <?php endif; ?>
+                <?php if ($notice !== null): ?>
+                    <div class="alert alert-success" role="status"><?= esc($notice) ?></div>
+                <?php endif; ?>
                 <form action="<?= esc(site_url('login'), 'attr') ?>" method="post">
                     <?= csrf_field() ?>
                     <div class="mb-3">
@@ -29,6 +32,7 @@
                     </div>
                     <button type="submit" class="btn btn-primary w-100">Sign in</button>
                 </form>
+                <p class="mt-3 mb-0 text-center"><a href="<?= esc(site_url('signup'), 'attr') ?>">Create an account</a></p>
             </div>
         </div>
     </main>

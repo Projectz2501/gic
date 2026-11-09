@@ -39,12 +39,11 @@ class CreateUser extends BaseCommand
         }
 
         $password = bin2hex(random_bytes(16));
-        $userId = $users->insert([
+        $userId = $users->createAccount([
             'name' => $name,
             'email' => $email,
             'username' => $username === '' ? null : $username,
-            'password' => password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]),
-        ]);
+        ], $password);
 
         if ($userId === false) {
             $errors = $users->errors();

@@ -23,6 +23,7 @@ class Login extends BaseController
             ->setBody(view('login', [
                 'identifier' => $session->getFlashdata('login_identifier') ?? '',
                 'warning' => $session->getFlashdata('login_warning'),
+                'notice' => $session->getFlashdata('login_notice'),
             ]));
     }
 
@@ -57,5 +58,12 @@ class Login extends BaseController
         return redirect()->to(site_url('login'))
             ->with('login_identifier', substr($identifier, 0, 100))
             ->with('login_warning', 'Wrong Credentials');
+    }
+
+    public function logout(): RedirectResponse
+    {
+        session()->destroy();
+
+        return redirect()->to(site_url('login'));
     }
 }
