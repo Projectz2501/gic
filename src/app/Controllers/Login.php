@@ -8,7 +8,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 class Login extends BaseController
 {
-    // Run password verification even when the email does not match an account.
+    // Run password verification even when the identifier does not match an account.
     private const FALLBACK_HASH = '$2y$12$kpZRGtU.arLFA9s9r/0tO.v6/VnrhQP0gEGrMUPE2IJWL.Q5mbG7S';
 
     public function index(): ResponseInterface
@@ -21,7 +21,7 @@ class Login extends BaseController
         return $this->response
             ->setHeader('Cache-Control', 'no-store')
             ->setBody(view('login', [
-                'email' => $session->getFlashdata('login_email') ?? '',
+                'identifier' => $session->getFlashdata('login_identifier') ?? '',
                 'warning' => $session->getFlashdata('login_warning'),
             ]));
     }
@@ -33,17 +33,18 @@ class Login extends BaseController
             return redirect()->to(site_url());
         }
 
-        $email = $this->request->getPost('email');
-        $email = is_string($email) ? strtolower(trim($email)) : '';
+        $identifier = $this->request->getPost('identifier') ?? $this->request->getPost('email');
+        $identifier = is_string($identifier) ? strtolower(trim($identifier)) : '';
         $password = $this->request->getPost('password');
         $throttleKey = 'login-' . hash('sha256', $this->request->getIPAddress());
 
         if (service('throttler')->check($throttleKey, 10, 60)
-            && $email !== '' && strlen($email) <= 100
+            && $identifier !== '' && strlen($identifier) <= 100
             && is_string($password) && $password !== '' && strlen($password) <= 72
             && ! str_contains($password, "\0")
         ) {
-            $user = model(UserModel::class)->where('email', $email)->first();
+            $field = str_contains($identifier, '@') ? 'email' : 'username';
+            $user = model(UserModel::class)->where($field, $identifier)->first();
 
             if (password_verify($password, $user['password'] ?? self::FALLBACK_HASH) && $user !== null) {
                 $session->regenerate(true);
@@ -54,7 +55,7 @@ class Login extends BaseController
         }
 
         return redirect()->to(site_url('login'))
-            ->with('login_email', substr($email, 0, 100))
+            ->with('login_identifier', substr($identifier, 0, 100))
             ->with('login_warning', 'Wrong Credentials');
     }
 }

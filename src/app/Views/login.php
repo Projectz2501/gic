@@ -18,9 +18,9 @@
                 <form action="<?= esc(site_url('login'), 'attr') ?>" method="post">
                     <?= csrf_field() ?>
                     <div class="mb-3">
-                        <label for="email" class="form-label">Email</label>
-                        <input type="email" class="form-control" id="email" name="email"
-                            value="<?= esc($email, 'attr') ?>" maxlength="100" autocomplete="username" required>
+                        <label for="identifier" class="form-label">Email or username</label>
+                        <input type="text" class="form-control" id="identifier" name="identifier"
+                            value="<?= esc($identifier, 'attr') ?>" maxlength="100" autocomplete="username" required>
                     </div>
                     <div class="mb-4">
                         <label for="password" class="form-label">Password</label>

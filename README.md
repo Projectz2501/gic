@@ -206,10 +206,10 @@ This starter supplies Docker configuration and initialization tools. The first s
     To create a sign-in account, apply the migrations first, then run:
 
     ```bash
-    docker compose exec --user www-data app php spark auth:create-user "Full Name" user@example.com
+    docker compose exec --user www-data app php spark auth:create-user "Full Name" user@example.com my_username
     ```
 
-    Save the generated password securely. Open the app and sign in with that email and password.
+    Save the generated password securely. Sign in with the email or username. The username is optional and can contain letters, digits, underscores, or hyphens.
 
     For an intentional PHP dependency update:
 
