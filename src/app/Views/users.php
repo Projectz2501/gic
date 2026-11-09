@@ -1,7 +1,12 @@
 <?= $this->extend('layouts/app') ?>
 
 <?= $this->section('content') ?>
-<h1 class="h2 mb-4">Users</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h2 mb-0">Users</h1>
+    <?php if ($canAssign): ?>
+        <a class="btn btn-primary" href="<?= esc(site_url('users/new'), 'attr') ?>">Create user</a>
+    <?php endif; ?>
+</div>
 <?php if ($notice !== null): ?>
     <div class="alert alert-success" role="status"><?= esc($notice) ?></div>
 <?php endif; ?>
@@ -22,6 +27,9 @@
                     <th scope="col">Created at</th>
                     <th scope="col">Updated by</th>
                     <th scope="col">Updated at</th>
+                    <?php if ($canAssign): ?>
+                        <th scope="col">Actions</th>
+                    <?php endif; ?>
                 </tr>
             </thead>
             <tbody>
@@ -56,6 +64,21 @@
                         <td class="text-nowrap"><?= esc($user['created_at']) ?></td>
                         <td><?= esc($user['updated_by'] ?? '—') ?></td>
                         <td class="text-nowrap"><?= esc($user['updated_at']) ?></td>
+                        <?php if ($canAssign): ?>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-sm btn-outline-primary"
+                                        href="<?= esc(site_url('users/' . $user['user_id'] . '/edit'), 'attr') ?>">Edit</a>
+                                    <?php if ((int) $user['user_id'] !== $currentUserId): ?>
+                                        <form method="post" onsubmit="return confirm('Delete this user?')"
+                                            action="<?= esc(site_url('users/' . $user['user_id'] . '/delete'), 'attr') ?>">
+                                            <?= csrf_field() ?>
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

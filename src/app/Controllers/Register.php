@@ -2,15 +2,13 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AccountForm;
 use App\Models\UserModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class Register extends BaseController
 {
-    private const PASSWORD_REQUIREMENTS =
-        'Use at least 8 characters with an uppercase letter, a number and a special character. The maximum is 72 bytes.';
-
     public function index(): ResponseInterface
     {
         if (session()->has('user_id')) {
@@ -26,36 +24,11 @@ class Register extends BaseController
             return redirect()->to(site_url());
         }
 
-        $account = [];
-        foreach (['name', 'email', 'username'] as $field) {
-            $value = $this->request->getPost($field);
-            $account[$field] = is_string($value) ? trim($value) : '';
-        }
-        $account['email'] = strtolower($account['email']);
-        $account['username'] = strtolower($account['username']);
+        $account = AccountForm::details($this->request);
         $password = $this->request->getPost('password');
         $confirmation = $this->request->getPost('password_confirmation');
-
         $users = model(UserModel::class);
-        $rules = $users->getValidationRules(['only' => array_keys($account)]);
-        $rules['email'] .= '|is_unique[user.email]';
-        $rules['username'] = 'required|' . UserModel::USERNAME_RULES . '|is_unique[user.username]';
-
-        $validation = service('validation')->setRules($rules, [
-            'email' => ['is_unique' => 'That email is already in use.'],
-            'username' => ['is_unique' => 'That username is already in use.'],
-        ]);
-        $validation->run($account);
-        $errors = $validation->getErrors();
-
-        if (! is_string($password) || strlen($password) > 72 || str_contains($password, "\0")
-            || preg_match('/\A(?=.*\p{Lu})(?=.*\p{Nd})(?=.*[\p{P}\p{S}]).{8,}\z/us', $password) !== 1
-        ) {
-            $errors['password'] = self::PASSWORD_REQUIREMENTS;
-        }
-        if (! is_string($confirmation) || $confirmation !== $password) {
-            $errors['password_confirmation'] = 'The passwords do not match.';
-        }
+        $errors = AccountForm::errors($account, $password, $confirmation);
         if ($errors !== []) {
             return $this->form($account, $errors, 422);
         }
@@ -86,7 +59,7 @@ class Register extends BaseController
             ->setBody(view('signup', [
                 'account' => $account,
                 'errors' => $errors,
-                'passwordRequirements' => self::PASSWORD_REQUIREMENTS,
+                'passwordRequirements' => AccountForm::PASSWORD_REQUIREMENTS,
             ]));
     }
 }

@@ -26,13 +26,13 @@ class CreateUser extends BaseCommand
         $username = strtolower(trim($params[2] ?? ''));
         $users = model(UserModel::class);
 
-        if ($users->where('email', $email)->first() !== null) {
+        if ($users->withDeleted()->where('email', $email)->first() !== null) {
             CLI::error('A user with that email already exists.');
 
             return EXIT_ERROR;
         }
 
-        if ($username !== '' && $users->where('username', $username)->first() !== null) {
+        if ($username !== '' && $users->withDeleted()->where('username', $username)->first() !== null) {
             CLI::error('A user with that username already exists.');
 
             return EXIT_ERROR;

@@ -12,6 +12,7 @@ class UserModel extends Model
     protected $primaryKey = 'user_id';
     protected $allowedFields = ['name', 'email', 'username', 'password', 'role_id', 'created_by', 'updated_by'];
     protected $useTimestamps = true;
+    protected $useSoftDeletes = true;
     protected $validationRules = [
         'name' => 'required|max_length[100]',
         'email' => 'required|valid_email|max_length[100]',
@@ -21,8 +22,29 @@ class UserModel extends Model
 
     public function createAccount(array $account, #[\SensitiveParameter] string $password): int|string|false
     {
-        $account['password'] = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
+        $account['password'] = $this->hashPassword($password);
 
         return $this->insert($account);
+    }
+
+    public function updateAccount(int $userId, array $account, #[\SensitiveParameter] ?string $password): bool
+    {
+        if ($password !== null) {
+            $account['password'] = $this->hashPassword($password);
+        }
+
+        return $this->where('deleted_at', null)->update($userId, $account);
+    }
+
+    public function deleteAccount(int $userId, int $actorId): bool
+    {
+        $this->builder()->set('updated_by', $actorId);
+
+        return $this->delete($userId);
+    }
+
+    private function hashPassword(#[\SensitiveParameter] string $password): string
+    {
+        return password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
     }
 }
