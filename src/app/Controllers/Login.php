@@ -50,6 +50,7 @@ class Login extends BaseController
             if (password_verify($password, $user['password'] ?? self::FALLBACK_HASH) && $user !== null) {
                 $session->regenerate(true);
                 $session->set('user_id', (int) $user['user_id']);
+                $session->set('role_id', $user['role_id']);
 
                 return redirect()->to(site_url());
             }

@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Filters\Authenticated;
+use App\Filters\RequiresResource;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -27,6 +28,7 @@ class Filters extends BaseFilters
      */
     public array $aliases = [
         'auth'          => Authenticated::class,
+        'resource'      => RequiresResource::class,
         'csrf'          => CSRF::class,
         'toolbar'       => DebugToolbar::class,
         'honeypot'      => Honeypot::class,

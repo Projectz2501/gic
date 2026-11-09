@@ -211,6 +211,16 @@ This starter supplies Docker configuration and initialization tools. The first s
 
     Save the generated password securely. Sign in with the email or username. The username is optional and can contain letters, digits, underscores, or hyphens.
 
+    To give an existing account Administrator access after running the migrations:
+
+    ```bash
+    docker compose exec --user www-data app php spark auth:grant-admin user@example.com
+    ```
+
+    Use **Roles** to create roles and select their permissions. Use **Users** to assign a role to an account.
+
+    To protect a new action, register its uppercase resource code and description in a migration. Grant the resource to the appropriate roles and add the `resource:YOUR_CODE` filter after `auth` on the route.
+
     For an intentional PHP dependency update:
 
     ```bash

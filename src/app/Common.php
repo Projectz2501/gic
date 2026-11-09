@@ -13,3 +13,25 @@
  *
  * @see: https://codeigniter.com/user_guide/extending/common.html
  */
+
+use App\Models\ResourceModel;
+use CodeIgniter\HTTP\RedirectResponse;
+
+function can_access(string ...$resourceCodes): bool
+{
+    $roleId = session()->get('role_id');
+    if ($roleId === null || $resourceCodes === []) {
+        return false;
+    }
+
+    return model(ResourceModel::class)
+        ->join('role_resource', 'role_resource.resource_id = resource.resource_id')
+        ->where('role_resource.role_id', $roleId)
+        ->whereIn('resource.code', $resourceCodes)
+        ->countAllResults() > 0;
+}
+
+function permission_denied(): RedirectResponse
+{
+    return redirect()->to(site_url('permission-denied'));
+}

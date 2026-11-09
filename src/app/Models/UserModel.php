@@ -10,7 +10,7 @@ class UserModel extends Model
 
     protected $table = 'user';
     protected $primaryKey = 'user_id';
-    protected $allowedFields = ['name', 'email', 'username', 'password', 'created_by', 'updated_by'];
+    protected $allowedFields = ['name', 'email', 'username', 'password', 'role_id', 'created_by', 'updated_by'];
     protected $useTimestamps = true;
     protected $validationRules = [
         'name' => 'required|max_length[100]',
