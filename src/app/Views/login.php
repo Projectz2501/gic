@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in | GIC</title>
+    <link rel="stylesheet" href="<?= esc(base_url('assets/vendor/bootstrap/bootstrap.min.css'), 'attr') ?>">
+</head>
+<body class="bg-body-tertiary">
+    <main class="container py-5">
+        <div class="card border-0 shadow-sm mx-auto" style="max-width: 28rem">
+            <div class="card-body p-4">
+                <span class="badge text-bg-primary mb-3">GIC</span>
+                <h1 class="h2 mb-4">Sign in</h1>
+                <?php if ($warning !== null): ?>
+                    <div class="alert alert-warning" role="alert"><?= esc($warning) ?></div>
+                <?php endif; ?>
+                <form action="<?= esc(site_url('login'), 'attr') ?>" method="post">
+                    <?= csrf_field() ?>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" name="email"
+                            value="<?= esc($email, 'attr') ?>" maxlength="100" autocomplete="username" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password"
+                            autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Sign in</button>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

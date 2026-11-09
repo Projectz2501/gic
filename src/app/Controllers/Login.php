@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\UserModel;
+use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
+
+class Login extends BaseController
+{
+    // Run password verification even when the email does not match an account.
+    private const FALLBACK_HASH = '$2y$12$kpZRGtU.arLFA9s9r/0tO.v6/VnrhQP0gEGrMUPE2IJWL.Q5mbG7S';
+
+    public function index(): ResponseInterface
+    {
+        $session = session();
+        if ($session->has('user_id')) {
+            return redirect()->to(site_url());
+        }
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store')
+            ->setBody(view('login', [
+                'email' => $session->getFlashdata('login_email') ?? '',
+                'warning' => $session->getFlashdata('login_warning'),
+            ]));
+    }
+
+    public function authenticate(): RedirectResponse
+    {
+        $session = session();
+        if ($session->has('user_id')) {
+            return redirect()->to(site_url());
+        }
+
+        $email = $this->request->getPost('email');
+        $email = is_string($email) ? strtolower(trim($email)) : '';
+        $password = $this->request->getPost('password');
+        $throttleKey = 'login-' . hash('sha256', $this->request->getIPAddress());
+
+        if (service('throttler')->check($throttleKey, 10, 60)
+            && $email !== '' && strlen($email) <= 100
+            && is_string($password) && $password !== '' && strlen($password) <= 72
+            && ! str_contains($password, "\0")
+        ) {
+            $user = model(UserModel::class)->where('email', $email)->first();
+
+            if (password_verify($password, $user['password'] ?? self::FALLBACK_HASH) && $user !== null) {
+                $session->regenerate(true);
+                $session->set('user_id', (int) $user['user_id']);
+
+                return redirect()->to(site_url());
+            }
+        }
+
+        return redirect()->to(site_url('login'))
+            ->with('login_email', substr($email, 0, 100))
+            ->with('login_warning', 'Wrong Credentials');
+    }
+}

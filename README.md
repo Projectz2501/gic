@@ -203,6 +203,14 @@ This starter supplies Docker configuration and initialization tools. The first s
 
     Commit the migration with the feature that needs it. On another machine, run migrate --all after pulling those changes. See [CodeIgniter migrations](https://codeigniter4.github.io/CodeIgniter4/dbmgmt/migration.html).
 
+    To create a sign-in account, apply the migrations first, then run:
+
+    ```bash
+    docker compose exec --user www-data app php spark auth:create-user "Full Name" user@example.com
+    ```
+
+    Save the generated password securely. Open the app and sign in with that email and password.
+
     For an intentional PHP dependency update:
 
     ```bash

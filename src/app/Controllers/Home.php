@@ -2,12 +2,18 @@
 
 namespace App\Controllers;
 
+use CodeIgniter\HTTP\ResponseInterface;
+
 class Home extends BaseController
 {
-    public function index(): string
+    public function index(): ResponseInterface
     {
-        helper('url');
+        if (! session()->has('user_id')) {
+            return redirect()->to(site_url('login'));
+        }
 
-        return view('gic_home');
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store')
+            ->setBody(view('gic_home'));
     }
 }
