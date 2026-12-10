@@ -105,7 +105,7 @@ class Users extends BaseController
             return $this->response->setStatusCode(405)->setHeader('Allow', 'POST');
         }
 
-        if (($denial = $this->denyUnlessAllowed('USER_DEL')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('USER_DELETE')) !== null) {
             return $denial;
         }
 
@@ -261,7 +261,7 @@ class Users extends BaseController
         return [
             'editUrl'   => $editable && $this->hasAdministratorResource('USER_EDIT')
                 ? url_to('users-edit', $user['user_id']) : null,
-            'deleteUrl' => $editable && $this->hasAdministratorResource('USER_DEL')
+            'deleteUrl' => $editable && $this->hasAdministratorResource('USER_DELETE')
                 ? url_to('users-delete', $user['user_id']) : null,
         ];
     }

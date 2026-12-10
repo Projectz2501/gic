@@ -47,7 +47,7 @@ CREATE TABLE port_note_type (
 );
 ```
 
-For the SQL example, the expected entry point is `/port_note_type/list`. The form edits `code`, `name` and `notes`. The model omits the generated ID and timestamp on insert. Saving an unchanged code on edit succeeds, and another row's code is rejected. Clearing `notes` writes NULL. The controller checks a separate permission for the list data, and deletion uses a CSRF-protected POST.
+For the SQL example, the expected entry point is `/port_note_type/list`. The form edits `code`, `name` and `notes`. The model omits the generated ID and timestamp on insert. Saving an unchanged code on edit succeeds, and another row's code is rejected. Clearing `notes` writes NULL. The list page and its AJAX endpoint both require `PORT_NOTE_TYPE_LIST`. Deletion uses a CSRF-protected POST and requires `PORT_NOTE_TYPE_DELETE`.
 
 Validation groups are public properties in `app/Config/Validation.php`. Add and edit use a POST branch for validation and persistence, and an explicit else branch for rendering. For ordinary forms, `withInput()` preserves input and native validation errors on a failed POST; the controller calls `validation_errors()` when preparing `$errors` in the render branch. It passes `errors`, prepared form values, messages and lookup data to the view. Secret-bearing forms retain approved values and explicit errors only. Successful and failed database writes always set an appropriate flash message. The view only renders the supplied data; it does not read session flashdata, requests or validation services.
 

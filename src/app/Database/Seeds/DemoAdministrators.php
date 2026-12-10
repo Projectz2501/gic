@@ -4,6 +4,7 @@ namespace App\Database\Seeds;
 
 use CodeIgniter\CLI\CLI;
 use CodeIgniter\Database\Seeder;
+use Config\Administration;
 use Config\User;
 use RuntimeException;
 use Throwable;
@@ -78,7 +79,7 @@ class DemoAdministrators extends Seeder
             throw new RuntimeException('Could not defer the initial role audit reference.');
         }
         try {
-            $roleId = $this->insert('role', ['name' => 'ADMINISTRATOR'] + $audit);
+            $roleId = $this->insert('role', ['name' => Administration::ROLE_NAME] + $audit);
         } finally {
             if ($this->db->query('SET SESSION FOREIGN_KEY_CHECKS = 1') === false) {
                 throw new RuntimeException('Could not restore foreign-key checks.');
@@ -104,6 +105,7 @@ class DemoAdministrators extends Seeder
         $resourceId = $this->insert('resource', [
             'code' => 'DASHBOARD_VIEW',
             'name' => 'View dashboard',
+            'module' => 'DASHBOARD',
         ] + $audit);
         $this->insert('role_resource', ['role_id' => $roleId, 'resource_id' => $resourceId]);
     }

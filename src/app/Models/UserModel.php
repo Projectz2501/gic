@@ -4,6 +4,7 @@ namespace App\Models;
 
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
+use Config\Administration;
 
 class UserModel extends Model
 {
@@ -14,7 +15,6 @@ class UserModel extends Model
         'created_at', 'created_by', 'updated_at', 'updated_by',
     ];
 
-    private const ADMINISTRATOR = 'ADMINISTRATOR';
     private const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=4,p=1$UC83QUpZT3dPYVlHSFBZWQ$FSVdGLWi9FlClEgMImuskJoowcIs5XjegDzIqy5W+rk';
 
     public function authenticate(string $username, string $password): ?int
@@ -53,7 +53,7 @@ class UserModel extends Model
     {
         $resources = $this->activeResourceQuery($userId)
             ->select('resource.code')
-            ->where('role.name', self::ADMINISTRATOR)
+            ->where('role.name', Administration::ROLE_NAME)
             ->get()
             ->getResultArray();
 
@@ -150,7 +150,7 @@ class UserModel extends Model
 
     public function markDeleted(int $userId, int $actorId): ?string
     {
-        return $this->withUserWriteLock($actorId, 'USER_DEL', function () use ($userId, $actorId): ?string {
+        return $this->withUserWriteLock($actorId, 'USER_DELETE', function () use ($userId, $actorId): ?string {
             $current = $this->administrationRecord($userId);
             if ($current === null || $current['status_code'] === ST_DELETED) {
                 return 'alreadyDeleted';
@@ -177,7 +177,7 @@ class UserModel extends Model
     {
         // The schema has no unique username key. Serialize the CRUD writes and
         // recheck access after acquiring the lock for concurrent account changes.
-        $key = 'gic-user-write-' . sha1($this->db->getDatabase());
+        $key = Administration::WRITE_LOCK_PREFIX . sha1($this->db->getDatabase());
         $result = $this->db->query('SELECT GET_LOCK(?, 5) AS acquired', [$key]);
         if ($result === false || (int) $result->getRowArray()['acquired'] !== 1) {
             return 'writeBusy';
@@ -202,7 +202,7 @@ class UserModel extends Model
             ->join('status AS role_status', 'role_status.status_id = role.status_id')
             ->where([
                 'user.user_id !='  => $actorId,
-                'role.name'        => self::ADMINISTRATOR,
+                'role.name'        => Administration::ROLE_NAME,
                 'user_status.code' => ST_ACTIVE,
                 'role_status.code' => ST_ACTIVE,
             ])

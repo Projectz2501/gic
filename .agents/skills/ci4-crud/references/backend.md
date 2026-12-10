@@ -8,13 +8,13 @@ Use the application's working module as the implementation template. The example
 | --- | --- | --- |
 | `index` | GET `port_note_type`, redirect to list | The list endpoint checks `PORT_NOTE_TYPE_LIST` |
 | `list` | GET `port_note_type/list` | `PORT_NOTE_TYPE_LIST` |
-| `ajax_list` | POST `port_note_type/ajax_list` | `PORT_NOTE_TYPE_AJAX_LIST` |
+| `ajax_list` | POST `port_note_type/ajax_list` | `PORT_NOTE_TYPE_LIST` |
 | `add` | GET and POST `port_note_type/add` | `PORT_NOTE_TYPE_ADD` |
 | `view` | GET `port_note_type/view/(:num)` | `PORT_NOTE_TYPE_VIEW` |
 | `edit` | GET and POST `port_note_type/edit/(:num)` | `PORT_NOTE_TYPE_EDIT` |
-| `delete` | POST `port_note_type/delete/(:num)` | `PORT_NOTE_TYPE_DEL` |
+| `delete` | POST `port_note_type/delete/(:num)` | `PORT_NOTE_TYPE_DELETE` |
 
-The movement controller uses the suffix `_DEL` for `delete()`. Preserve an existing module's registered spelling, including `_DELETE` if the project uses it. New AJAX list resources follow the requested per-method RBAC convention. Make the intended list-viewer role able to request both the page and the data through the project's existing role-management workflow. Scope changes to resource definitions unless a grant is requested.
+Use uppercase `MODULE_CONTROLLER_METHOD` for page and action resources. Keep implementation helpers private. Public endpoints that support a page, such as an AJAX list or a Select2 lookup, check that page's resource. For a lookup used by several pages, bind its allowed page contexts on the server and verify the corresponding resource for each request. Preserve existing grants when renaming a resource. Scope changes to resource definitions unless a grant is requested.
 
 ```php
 // Add these lines to the matching section or route group in app/Config/Routes.php.

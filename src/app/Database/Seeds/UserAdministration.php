@@ -3,19 +3,12 @@
 namespace App\Database\Seeds;
 
 use CodeIgniter\Database\Seeder;
+use Config\Administration;
 use RuntimeException;
 use Throwable;
 
 class UserAdministration extends Seeder
 {
-    private const RESOURCES = [
-        'USER_LIST' => 'List users',
-        'USER_VIEW' => 'View users',
-        'USER_ADD'  => 'Add users',
-        'USER_EDIT' => 'Edit users',
-        'USER_DEL'  => 'Delete users',
-    ];
-
     public function run(): void
     {
         $lockName = 'gic-users-rbac-' . sha1($this->db->getDatabase());
@@ -46,7 +39,7 @@ class UserAdministration extends Seeder
     private function grantResources(): void
     {
         $status = $this->oneRecord('status', ['code' => ST_ACTIVE]);
-        $role = $this->oneRecord('role', ['name' => 'ADMINISTRATOR', 'status_id' => $status['status_id']]);
+        $role = $this->oneRecord('role', ['name' => Administration::ROLE_NAME, 'status_id' => $status['status_id']]);
         $actor = $this->db->table('user')
             ->select('user_id')
             ->where(['role_id' => $role['role_id'], 'status_id' => $status['status_id']])
@@ -58,15 +51,23 @@ class UserAdministration extends Seeder
             throw new RuntimeException('User administration seeding requires an active administrator for audit records.');
         }
 
-        foreach (self::RESOURCES as $code => $name) {
+        foreach (Administration::RESOURCES as $module => $resources) {
+            $this->grantModule($module, $resources, (int) $role['role_id'], (int) $status['status_id'], (int) $actor['user_id']);
+        }
+    }
+
+    private function grantModule(string $module, array $resources, int $roleId, int $statusId, int $actorId): void
+    {
+        foreach ($resources as $code => $name) {
             $resource = $this->oneRecord('resource', ['code' => $code], false);
             if ($resource === null) {
                 if (! $this->db->table('resource')->insert([
                     'code'       => $code,
                     'name'       => $name,
+                    'module'     => $module,
                     'created_at' => date('Y-m-d H:i:s'),
-                    'created_by' => $actor['user_id'],
-                    'status_id'  => $status['status_id'],
+                    'created_by' => $actorId,
+                    'status_id'  => $statusId,
                 ])) {
                     throw new RuntimeException('Could not add user administration resource ' . $code . '.');
                 }
@@ -76,7 +77,7 @@ class UserAdministration extends Seeder
                 $resourceId = $resource['resource_id'];
             }
 
-            $grant = ['role_id' => $role['role_id'], 'resource_id' => $resourceId];
+            $grant = ['role_id' => $roleId, 'resource_id' => $resourceId];
             $grants = $this->db->table('role_resource');
             if ($grants->where($grant)->countAllResults() === 0 && ! $grants->insert($grant)) {
                 throw new RuntimeException('Could not grant user administration resource ' . $code . '.');

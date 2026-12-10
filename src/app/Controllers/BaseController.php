@@ -64,6 +64,7 @@ abstract class BaseController extends Controller
             'showSignOut'   => $showSignOut,
             'sessionAction' => url_to($showSignOut ? 'sign-out' : 'sign-in'),
             'usersUrl'      => $this->hasAdministratorResource('USER_LIST') ? url_to('users-list') : null,
+            'rolesUrl'      => $this->hasAdministratorResource('ROLE_LIST') ? url_to('roles-list') : null,
             'message'       => session()->getFlashdata('message'),
         ];
 

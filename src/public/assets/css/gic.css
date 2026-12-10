@@ -52,6 +52,10 @@
     color: #fff;
 }
 
+.gic-menu-link + .gic-menu-link {
+    margin-top: 0.25rem;
+}
+
 .gic-session-action {
     display: block;
     box-sizing: border-box;

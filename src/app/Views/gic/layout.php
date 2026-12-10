@@ -14,6 +14,9 @@
             <?php if ($usersUrl !== null) : ?>
                 <a class="gic-menu-link" href="<?= esc($usersUrl, 'attr') ?>"><?= esc(lang('Users.title')) ?></a>
             <?php endif ?>
+            <?php if ($rolesUrl !== null) : ?>
+                <a class="gic-menu-link" href="<?= esc($rolesUrl, 'attr') ?>"><?= esc(lang('Roles.title')) ?></a>
+            <?php endif ?>
         </div>
         <?php if ($showSignOut) : ?>
             <form method="post" action="<?= esc($sessionAction, 'attr') ?>">

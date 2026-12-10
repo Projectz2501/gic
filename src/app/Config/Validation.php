@@ -71,4 +71,9 @@ class Validation extends BaseConfig
     public array $usersEdit = self::USER_FIELDS + [
         'password' => ['label' => 'Gic.password', 'rules' => 'permit_empty|' . self::NEW_PASSWORD_RULES],
     ];
+
+    public array $rolesForm = [
+        'name'      => ['label' => 'Roles.name', 'rules' => 'required|max_length[100]'],
+        'status_id' => ['label' => 'Roles.status', 'rules' => 'required|is_natural_no_zero|max_length[10]'],
+    ];
 }
