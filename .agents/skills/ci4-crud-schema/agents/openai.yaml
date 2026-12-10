@@ -1,0 +1,4 @@
+interface:
+  display_name: "Read a CI4 table schema"
+  short_description: "Map MySQL DDL or a schema image to CRUD fields"
+  default_prompt: "Use $ci4-crud-schema to read this table definition and map its fields to a CRUD form."

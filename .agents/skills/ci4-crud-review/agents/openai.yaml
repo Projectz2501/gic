@@ -1,0 +1,4 @@
+interface:
+  display_name: "Check a CI4 CRUD module"
+  short_description: "Verify MVC wiring, permissions, forms and list counts"
+  default_prompt: "Use $ci4-crud-review to check this module against the supplied table and the project’s conventions."

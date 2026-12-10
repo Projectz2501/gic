@@ -1,0 +1,2 @@
+# Optional development dependency for the local MCP server.
+mcp==1.29.0

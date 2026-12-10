@@ -1,0 +1,4 @@
+interface:
+  display_name: "Generate a CI4 CRUD module"
+  short_description: "Build a project-style MVC CRUD from DDL or an image"
+  default_prompt: "Use $ci4-crud to generate the MVC module for the attached table using this project’s conventions."
