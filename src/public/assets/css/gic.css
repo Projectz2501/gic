@@ -37,6 +37,21 @@
     text-decoration: underline;
 }
 
+.gic-menu-link {
+    display: block;
+    margin-top: 1.25rem;
+    padding: 0.55rem 0.4rem;
+    border-radius: 0.5rem;
+    color: #fff;
+    text-decoration: none;
+}
+
+.gic-menu-link:hover,
+.gic-menu-link:focus-visible {
+    background: #2b3d59;
+    color: #fff;
+}
+
 .gic-session-action {
     display: block;
     box-sizing: border-box;

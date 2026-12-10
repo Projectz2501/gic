@@ -9,7 +9,12 @@
 </head>
 <body class="gic-shell">
     <nav class="gic-sidebar" aria-label="<?= esc(lang('Gic.navigation'), 'attr') ?>">
-        <a class="gic-brand" href="<?= esc($contentUrl, 'attr') ?>"><?= esc(lang('Gic.brand')) ?></a>
+        <div>
+            <a class="gic-brand" href="<?= esc($contentUrl, 'attr') ?>"><?= esc(lang('Gic.brand')) ?></a>
+            <?php if ($usersUrl !== null) : ?>
+                <a class="gic-menu-link" href="<?= esc($usersUrl, 'attr') ?>"><?= esc(lang('Users.title')) ?></a>
+            <?php endif ?>
+        </div>
         <?php if ($showSignOut) : ?>
             <form method="post" action="<?= esc($sessionAction, 'attr') ?>">
                 <?= csrf_field() ?>

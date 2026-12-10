@@ -37,6 +37,7 @@ class DemoAdministrators extends Seeder
 
             try {
                 $this->createAccounts($passwords);
+                $this->call(UserAdministration::class);
                 if (! $this->db->transStatus() || ! $this->db->transCommit()) {
                     throw new RuntimeException('Could not commit the demo accounts.');
                 }

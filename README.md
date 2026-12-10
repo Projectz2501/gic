@@ -211,6 +211,8 @@ This starter supplies Docker configuration and initialization tools. The first s
 
     The seeder prints generated passwords once and requires an empty user table. The `demo-admin` and `demo-admin-2` accounts have the `ADMINISTRATOR` role with the `DASHBOARD_VIEW` resource. The public page is `/`. Sign in from the sidebar to reach `/dashboard`.
 
+    The demo seeder also registers User administration resources. On an existing development database with an active administrator, apply those grants with `docker compose exec --user www-data app php spark db:seed UserAdministration`. The **Users** menu opens `/users/list`.
+
     For an intentional PHP dependency update:
 
     ```bash

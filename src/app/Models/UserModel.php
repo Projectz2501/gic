@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
 class UserModel extends Model
@@ -35,8 +36,52 @@ class UserModel extends Model
 
     public function hasResource(int $userId, string $resourceCode): bool
     {
-        return $this->builder()
+        return $this->activeResourceQuery($userId)
             ->select('resource.resource_id')
+            ->where('resource.code', $resourceCode)
+            ->limit(1)
+            ->get()
+            ->getRowArray() !== null;
+    }
+
+    public function administratorResources(int $userId): array
+    {
+        $resources = $this->activeResourceQuery($userId)
+            ->select('resource.code')
+            ->where('role.name', 'ADMINISTRATOR')
+            ->get()
+            ->getResultArray();
+
+        return array_column($resources, 'code');
+    }
+
+    public function administrationPage(): array
+    {
+        $this->userAdministrationQuery();
+
+        return $this->orderBy('user.username')->orderBy('user.user_id')->paginate(25);
+    }
+
+    public function administrationRecord(int $userId): ?array
+    {
+        return $this->userAdministrationQuery()
+            ->where('user.user_id', $userId)
+            ->get()
+            ->getRowArray();
+    }
+
+    private function userAdministrationQuery(): BaseBuilder
+    {
+        return $this->builder()
+            ->select('user.user_id, user.username, user.name, user.email, user.role_id, user.status_id')
+            ->select('user.created_at, user.updated_at, role.name AS role_name, status.name AS status_name')
+            ->join('role', 'role.role_id = user.role_id')
+            ->join('status', 'status.status_id = user.status_id');
+    }
+
+    private function activeResourceQuery(int $userId): BaseBuilder
+    {
+        return $this->builder()
             ->join('role', 'role.role_id = user.role_id')
             ->join('role_resource', 'role_resource.role_id = role.role_id')
             ->join('resource', 'resource.resource_id = role_resource.resource_id')
@@ -45,13 +90,9 @@ class UserModel extends Model
             ->join('status AS resource_status', 'resource_status.status_id = resource.status_id')
             ->where([
                 'user.user_id'           => $userId,
-                'resource.code'          => $resourceCode,
                 'user_status.code'       => self::ACTIVE,
                 'role_status.code'       => self::ACTIVE,
                 'resource_status.code'   => self::ACTIVE,
-            ])
-            ->limit(1)
-            ->get()
-            ->getRowArray() !== null;
+            ]);
     }
 }

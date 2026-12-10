@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\UserModel;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
 use CodeIgniter\HTTP\IncomingRequest;
@@ -25,6 +26,8 @@ abstract class BaseController extends Controller
     protected const AUTH_USER_ID = 'gic_user_id';
 
     protected $helpers = ['url'];
+
+    private ?array $administratorResources = null;
 
     /**
      * Be sure to declare properties for any property fetch you initialized.
@@ -60,8 +63,21 @@ abstract class BaseController extends Controller
             'contentUrl'    => site_url(),
             'showSignOut'   => $showSignOut,
             'sessionAction' => url_to($showSignOut ? 'sign-out' : 'sign-in'),
+            'usersUrl'      => $this->hasAdministratorResource('USER_LIST') ? url_to('users-list') : null,
         ];
 
         return $this->response->noCache()->setStatusCode($status)->setBody(view($view, $data));
+    }
+
+    protected function hasAdministratorResource(string $resource): bool
+    {
+        if ($this->administratorResources === null) {
+            $userId = session()->get(self::AUTH_USER_ID);
+            $this->administratorResources = is_int($userId)
+                ? model(UserModel::class)->administratorResources($userId)
+                : [];
+        }
+
+        return in_array($resource, $this->administratorResources, true);
     }
 }
