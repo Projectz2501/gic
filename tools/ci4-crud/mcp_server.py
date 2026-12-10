@@ -11,15 +11,27 @@ from mcp.types import ToolAnnotations
 
 PROJECT = Path(__file__).resolve().parents[2]
 SKILLS = PROJECT / ".agents" / "skills"
+REFERENCES = SKILLS / "ci4-crud" / "references"
+EXAMPLE = REFERENCES / "basic-crud"
 SECTIONS = {
     "agent": PROJECT / "agent.md",
     "schema": SKILLS / "ci4-crud-schema" / "SKILL.md",
     "generate": SKILLS / "ci4-crud" / "SKILL.md",
-    "backend": SKILLS / "ci4-crud" / "references" / "backend.md",
-    "interface": SKILLS / "ci4-crud" / "references" / "interface.md",
+    "basic_crud": REFERENCES / "basic-crud.md",
+    "backend": REFERENCES / "backend.md",
+    "interface": REFERENCES / "interface.md",
     "review": SKILLS / "ci4-crud-review" / "SKILL.md",
 }
-Section = Literal["agent", "schema", "generate", "backend", "interface", "review"]
+Section = Literal["agent", "schema", "generate", "basic_crud", "backend", "interface", "review"]
+ExamplePart = Literal["model", "controller", "frmadd", "frmedit", "frmview", "list"]
+EXAMPLE_FILES = {
+    "model": EXAMPLE / "TransportType.php",
+    "controller": EXAMPLE / "Transport_type.php",
+    "frmadd": EXAMPLE / "views" / "frmadd.php",
+    "frmedit": EXAMPLE / "views" / "frmedit.php",
+    "frmview": EXAMPLE / "views" / "frmview.php",
+    "list": EXAMPLE / "views" / "list.php",
+}
 server = FastMCP("ci4-crud", instructions="Project-specific CRUD guidance for CodeIgniter 4.7.5.")
 
 
@@ -34,6 +46,14 @@ def read_section(section: Section) -> str:
 def get_crud_guide(section: Section) -> str:
     """Read one section of the project's CRUD template."""
     return read_section(section)
+
+
+@server.tool(annotations=ToolAnnotations(
+    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+))
+def get_crud_example(part: ExamplePart) -> str:
+    """Read one part of the Transport Type reference. Apply the basic_crud guide when adapting it."""
+    return EXAMPLE_FILES[part].read_text(encoding="utf-8")
 
 
 @server.prompt()

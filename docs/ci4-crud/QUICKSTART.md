@@ -20,6 +20,7 @@ If the project already has a root `AGENTS.md`, apply the patch with `--exclude=A
 | `.agents/skills/ci4-crud-schema/SKILL.md` | Schema extraction and field mapping for DDL and screenshots. |
 | `.agents/skills/ci4-crud-review/SKILL.md` | Acceptance checks for routes, writes, permissions, forms and list counts. |
 | `.agents/skills/ci4-crud/references/backend.md` and `interface.md` | Adaptable PHP examples, model contracts, routes, Bootstrap controls and the DataTables response. |
+| [Transport Type reference](../../.agents/skills/ci4-crud/references/basic-crud.md) | The supplied baseline model, controller, and `frmadd.php`, `frmedit.php`, `frmview.php`, and `list.php` views. |
 | `tools/ci4-crud/generate.py` | Optional terminal entry point for SQL files, SQL on stdin and images. |
 | `tools/ci4-crud/mcp_server.py` and `requirements.txt` | Optional local MCP provider for clients that consume prompts or tools. |
 
@@ -76,7 +77,7 @@ codex --image docs/table-structure.png -- '$ci4-crud Generate the CRUD for this 
 
 ## Use with an MCP client
 
-The optional development server exposes `get_crud_guide`, a read-only tool with fixed guide names, and `generate_ci4_crud`, a prompt that accepts an optional `ddl` string. Without DDL, select the prompt and attach the structure screenshot in a client that supports image attachments. The host agent reads or edits the target application using its own workspace access. This provider reads the template files and needs no database credentials. For live table metadata, the schema skill can use an independently configured read-only DB provider.
+The optional development server exposes the read-only `get_crud_guide` and `get_crud_example` tools and the `generate_ci4_crud` prompt, which accepts optional DDL. Fetch the baseline instructions with `get_crud_guide` and `{"section":"basic_crud"}`. Fetch an example file with `get_crud_example` and a part such as `{"part":"frmadd"}`. For an image-based schema, select the prompt and attach the structure screenshot in a client that supports image attachments. The host agent reads or edits the target application using its own workspace access. For live table metadata, the schema skill can use an independently configured read-only DB provider.
 
 Install the pinned SDK in a development environment with Python 3.10 or later. These example commands register the provider for the current checkout using absolute paths. On Windows, `.crud-venv/Scripts/python.exe` replaces `.crud-venv/bin/python`. Registration is optional for both Codex commands above.
 
