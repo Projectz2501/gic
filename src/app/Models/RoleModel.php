@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\Datatables;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 use Config\Administration;
@@ -9,20 +10,32 @@ use Throwable;
 
 class RoleModel extends Model
 {
+    use Datatables;
+
     protected $table = 'role';
     protected $primaryKey = 'role_id';
     protected $allowedFields = ['name', 'status_id', 'created_at', 'created_by', 'updated_at', 'updated_by'];
 
     public function administrationPage(): array
     {
-        $this->administrationQuery();
+        $this->administrationQuery($this->builder());
 
-        return $this->orderBy('role.name')->orderBy('role.role_id')->paginate(25);
+        return $this->orderBy('role.name')->orderBy('role.role_id')->paginate(self::DATATABLE_PAGE_LENGTH);
+    }
+
+    public function administrationDataTable(array $request): array
+    {
+        return $this->dataTablePage(
+            $this->administrationQuery($this->db->table($this->table)),
+            $request,
+            ['role.name', 'status.name'],
+            'role.role_id',
+        );
     }
 
     public function administrationRecord(int $id): ?array
     {
-        return $this->administrationQuery()->where('role.role_id', $id)->get()->getRowArray();
+        return $this->administrationQuery($this->builder())->where('role.role_id', $id)->get()->getRowArray();
     }
 
     public function editableStatuses(): array
@@ -131,11 +144,11 @@ class RoleModel extends Model
         });
     }
 
-    private function administrationQuery(): BaseBuilder
+    private function administrationQuery(BaseBuilder $query): BaseBuilder
     {
         $administrator = $this->db->escape(Administration::ROLE_NAME);
 
-        return $this->builder()
+        return $query
             ->select('role.role_id, role.name, role.status_id, role.created_at, role.updated_at, status.name AS status_name, status.code AS status_code')
             ->select('role.name = ' . $administrator . ' AS is_administrator', false)
             ->join('status', 'status.status_id = role.status_id');

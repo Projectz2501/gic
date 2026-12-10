@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= esc($title) ?> | <?= esc(lang('Gic.brand')) ?></title>
     <link rel="stylesheet" href="<?= esc($bootstrapCss, 'attr') ?>">
+    <?php if ($dataTableAssets !== null) : ?>
+        <link rel="stylesheet" href="<?= esc($dataTableAssets['css'], 'attr') ?>">
+        <script defer src="<?= esc($dataTableAssets['core'], 'attr') ?>"></script>
+        <script defer src="<?= esc($dataTableAssets['theme'], 'attr') ?>"></script>
+        <script defer src="<?= esc($dataTableAssets['lists'], 'attr') ?>"></script>
+    <?php endif ?>
     <link rel="stylesheet" href="<?= esc($appCss, 'attr') ?>">
 </head>
 <body class="gic-shell">

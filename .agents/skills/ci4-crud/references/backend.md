@@ -8,7 +8,7 @@ Use the application's working module as the implementation template. The example
 | --- | --- | --- |
 | `index` | GET `port_note_type`, redirect to list | The list endpoint checks `PORT_NOTE_TYPE_LIST` |
 | `list` | GET `port_note_type/list` | `PORT_NOTE_TYPE_LIST` |
-| `ajax_list` | POST `port_note_type/ajax_list` | `PORT_NOTE_TYPE_LIST` |
+| `ajax_list` | GET `port_note_type/ajax_list` | `PORT_NOTE_TYPE_LIST` |
 | `add` | GET and POST `port_note_type/add` | `PORT_NOTE_TYPE_ADD` |
 | `view` | GET `port_note_type/view/(:num)` | `PORT_NOTE_TYPE_VIEW` |
 | `edit` | GET and POST `port_note_type/edit/(:num)` | `PORT_NOTE_TYPE_EDIT` |
@@ -20,7 +20,7 @@ Use uppercase `MODULE_CONTROLLER_METHOD` for page and action resources. Keep imp
 // Add these lines to the matching section or route group in app/Config/Routes.php.
 $routes->get('port_note_type', 'Port_note_type::index');
 $routes->get('port_note_type/list', 'Port_note_type::list');
-$routes->post('port_note_type/ajax_list', 'Port_note_type::ajax_list');
+$routes->get('port_note_type/ajax_list', 'Port_note_type::ajax_list');
 $routes->match(['GET', 'POST'], 'port_note_type/add', 'Port_note_type::add');
 $routes->get('port_note_type/view/(:num)', 'Port_note_type::view/$1');
 $routes->match(['GET', 'POST'], 'port_note_type/edit/(:num)', 'Port_note_type::edit/$1');
@@ -232,7 +232,7 @@ Match the model's insert return contract (the example is an auto-increment table
 
 | Method or setting | Project behavior to preserve |
 | --- | --- |
-| `$table`, `$primaryKey`, `$returnType` | Set exact schema names, key generation and array rows as in the supplied model. Use the actual base class and installed `App\Models\Traits\Datatables` where appropriate. |
+| `$table`, `$primaryKey`, `$returnType` | Set exact schema names, key generation and array rows as in the supplied model. Use the actual base class and `App\Models\Traits\Datatables` for standard data lists. |
 | `get_one($options = [])` | Support the peer's scalar-key or associative-filter contract. An empty scope must never select an arbitrary first row for a write. |
 | `get_many($options = [])` | Build the shared query, then apply `_limit` and `_offset` for the data page. Avoid interpreting a requested empty page as an unlimited query. |
 | `get_total_records($options = [])` | Rebuild the eligible query with identical scope and relevant filters. Exclude pagination and ordering. Count distinct base keys when a join can multiply rows. |

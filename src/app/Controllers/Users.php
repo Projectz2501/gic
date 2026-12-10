@@ -31,24 +31,40 @@ class Users extends BaseController
         }
 
         $model = model(UserModel::class);
-        $users = $model->administrationPage();
-        $canView = $this->hasAdministratorResource('USER_VIEW');
-        $canAdd = $this->hasAdministratorResource('USER_ADD');
-        $showActions = false;
-        foreach ($users as &$user) {
-            $user['viewUrl'] = $canView ? url_to('users-view', $user['user_id']) : null;
-            $user += $this->writeActions($user);
-            $showActions = $showActions || $user['editUrl'] !== null || $user['deleteUrl'] !== null;
-        }
-        unset($user);
+        $users = $this->listRows($model->administrationPage());
+        $pager = $model->pager;
 
         return $this->renderPage('users/list', [
-            'title'       => lang('Users.title'),
-            'users'       => $users,
-            'addUrl'      => $canAdd ? url_to('users-add') : null,
-            'showActions' => $showActions,
-            'pagination'  => $model->pager->links(),
+            'title'          => lang('Users.title'),
+            'users'          => $users,
+            'addUrl'         => $this->hasAdministratorResource('USER_ADD') ? url_to('users-add') : null,
+            'showActions'    => $this->hasAdministratorResource('USER_EDIT') || $this->hasAdministratorResource('USER_DELETE'),
+            'pagination'     => $pager->links(),
+            'dataTableUrl'   => url_to('users-data'),
+            'dataTableStart' => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
         ]);
+    }
+
+    public function ajax_list(): ResponseInterface
+    {
+        if (! $this->hasAdministratorResource('USER_LIST')) {
+            $status = is_int(session()->get(self::AUTH_USER_ID)) ? 403 : 401;
+
+            return $this->response->noCache()->setStatusCode($status)->setJSON(['error' => lang('Gic.accessDenied')]);
+        }
+
+        $table = model(UserModel::class)->administrationDataTable($this->request->getGet());
+        $table['data'] = array_map(static fn (array $user): array => [
+            'username'    => $user['username'],
+            'name'        => $user['name'],
+            'email'       => $user['email'],
+            'role_name'   => $user['role_name'],
+            'status_name' => $user['status_name'],
+            'viewUrl'     => $user['viewUrl'],
+            'actions'     => view('users/actions', ['editUrl' => $user['editUrl'], 'deleteUrl' => $user['deleteUrl']]),
+        ], $this->listRows($table['data']));
+
+        return $this->response->noCache()->setJSON($table);
     }
 
     public function view(string $id): ResponseInterface
@@ -264,6 +280,18 @@ class Users extends BaseController
             'deleteUrl' => $editable && $this->hasAdministratorResource('USER_DELETE')
                 ? url_to('users-delete', $user['user_id']) : null,
         ];
+    }
+
+    private function listRows(array $users): array
+    {
+        $canView = $this->hasAdministratorResource('USER_VIEW');
+        foreach ($users as &$user) {
+            $user['viewUrl'] = $canView ? url_to('users-view', $user['user_id']) : null;
+            $user += $this->writeActions($user);
+        }
+        unset($user);
+
+        return $users;
     }
 
     private function notice(string $key, string $class): array

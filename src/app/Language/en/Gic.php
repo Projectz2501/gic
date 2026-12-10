@@ -12,4 +12,6 @@ return [
     'invalidCredentials' => 'The username or password is incorrect.',
     'tooManyAttempts'    => 'Too many sign-in attempts. Try again shortly.',
     'accessDenied'       => 'Access denied',
+    'listLoadFailed'     => 'The list could not be loaded. Refresh the page to try again.',
+    'listNoMatches'      => 'No matching records found.',
 ];

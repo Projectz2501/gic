@@ -24,22 +24,37 @@ class Roles extends BaseController
         }
 
         $model = model(RoleModel::class);
-        $roles = $model->administrationPage();
-        $showActions = false;
-        foreach ($roles as &$role) {
-            $role['viewUrl'] = $this->hasAdministratorResource('ROLE_VIEW') ? url_to('roles-view', $role['role_id']) : null;
-            $role += $this->writeActions($role);
-            $showActions = $showActions || $role['editUrl'] !== null || $role['deleteUrl'] !== null;
-        }
-        unset($role);
+        $roles = $this->listRows($model->administrationPage());
+        $pager = $model->pager;
 
         return $this->renderPage('roles/list', [
-            'title'       => lang('Roles.title'),
-            'roles'       => $roles,
-            'addUrl'      => $this->hasAdministratorResource('ROLE_ADD') ? url_to('roles-add') : null,
-            'showActions' => $showActions,
-            'pagination'  => $model->pager->links(),
+            'title'          => lang('Roles.title'),
+            'roles'          => $roles,
+            'addUrl'         => $this->hasAdministratorResource('ROLE_ADD') ? url_to('roles-add') : null,
+            'showActions'    => $this->hasAdministratorResource('ROLE_EDIT') || $this->hasAdministratorResource('ROLE_DELETE'),
+            'pagination'     => $pager->links(),
+            'dataTableUrl'   => url_to('roles-data'),
+            'dataTableStart' => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
         ]);
+    }
+
+    public function ajax_list(): ResponseInterface
+    {
+        if (! $this->hasAdministratorResource('ROLE_LIST')) {
+            $status = is_int(session()->get(self::AUTH_USER_ID)) ? 403 : 401;
+
+            return $this->response->noCache()->setStatusCode($status)->setJSON(['error' => lang('Gic.accessDenied')]);
+        }
+
+        $table = model(RoleModel::class)->administrationDataTable($this->request->getGet());
+        $table['data'] = array_map(static fn (array $role): array => [
+            'name'        => $role['name'],
+            'status_name' => $role['status_name'],
+            'viewUrl'     => $role['viewUrl'],
+            'actions'     => view('roles/_actions', ['editUrl' => $role['editUrl'], 'deleteUrl' => $role['deleteUrl']]),
+        ], $this->listRows($table['data']));
+
+        return $this->response->noCache()->setJSON($table);
     }
 
     public function view(string $id): ResponseInterface
@@ -271,6 +286,18 @@ class Roles extends BaseController
             'deleteUrl' => $editable && ! $role['is_administrator'] && $this->hasAdministratorResource('ROLE_DELETE')
                 ? url_to('roles-delete', $role['role_id']) : null,
         ];
+    }
+
+    private function listRows(array $roles): array
+    {
+        $canView = $this->hasAdministratorResource('ROLE_VIEW');
+        foreach ($roles as &$role) {
+            $role['viewUrl'] = $canView ? url_to('roles-view', $role['role_id']) : null;
+            $role += $this->writeActions($role);
+        }
+        unset($role);
+
+        return $roles;
     }
 
     private function success(string $message): RedirectResponse

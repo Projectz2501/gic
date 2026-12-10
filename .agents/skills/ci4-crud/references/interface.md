@@ -30,77 +30,14 @@ The following field belongs inside a POST form containing `csrf_field()`. It ill
 
 ## Server-side DataTables
 
-Confirm the peer's initialization, request verb, CSRF transport and version of the jQuery plugin. Use the list and the AJAX endpoint together. Report-only screens in this project sometimes disable paging or return `data` only. Ordinary server-side CRUD lists need the complete response below.
+Data lists use the model trait `App\Models\Traits\Datatables` and the shared browser initializer in `src/public/assets/js/data-lists.js` by default. Use the Users and Roles list views, controllers, and models as references.
 
-| Stage | Contract |
-| --- | --- |
-| Read | Accept `draw`, `start`, `length`, `search.value`, `columns` and `order`. Enable SearchBuilder only when installed and used by the target list. Validate shapes, clamp the offset, and bound the page size using the project's configured limit. Offer the `All` choice only if the backend supports it. When enabled, handle `length = -1` as all eligible results. Otherwise use the peer's bounded response to unsupported lengths. |
-| Scope | Build immutable options from the authenticated scope and fixed lifecycle filters. Exclude records the user cannot read from the rows and both counts. |
-| Filter | Map allowed DataTables keys to server-owned model columns. The model's existing contract may take `_search`, `_columns`, `_order` and `_search_builder`. Match the exact shapes from its trait. Treat search values as bound data and identifiers/operators as allowlisted choices. |
-| Count | `recordsTotal` uses fixed scope only. `recordsFiltered` adds interactive filters and search. Neither count includes `_limit`, `_offset` or ordering. |
-| Page | Add validated ordering, a stable PK tie-breaker, `_limit` and `_offset` only to the data query. Fetch the page via `get_many()` and return the JSON keys used in the view. |
-| Render | Use `$.fn.dataTable.render.text()` for untrusted text in DataTables 1.x. Build action URLs from trusted route definitions and encoded keys. If returning a project-rendered action partial, only that column should render trusted action markup and it must be non-searchable and non-orderable. |
+1. In the model, use the trait and pass `dataTablePage($query, $request, $columns, $uniqueKey)` a fresh query builder. Apply the authorized scope before calling it. The query must return one row per record. Pass an ordered list of trusted SQL columns that matches the displayed data columns. Supply a unique key for stable sorting.
+2. Declare a read-only GET `ajax_list` route. Check the same resource as the list page before querying. Return JSON with `draw`, `recordsTotal`, `recordsFiltered`, and `data`. Select the public row fields explicitly. Derive action URLs from named routes and permissions. Return 401 for a missing session and 403 for denied access.
+3. Render the list through `gic/layout` with `dataTableUrl` and `dataTableStart`. Use the `data-datatable-list` wrapper, the `data-datatable-url` table, and `data-field` headers. The initializer escapes text columns and builds detail links from `viewUrl` on headers with `data-record-link`. A header with `data-field="actions"` accepts only markup from the module's trusted actions partial. Keep CSRF fields in action forms. Keep server-rendered rows and pagination under the same authorization for browsing without JavaScript.
+4. Verify search, sorting, a second page, empty results, action permissions, and denied AJAX access. Both counts must use the same fixed scope. The total is measured before search and the filtered count after search. Pagination applies only to the returned rows.
 
-```php
-// $scope, $filters and $paging contain only server-approved options.
-$total = $model->get_total_records($scope);
-$filtered_options = $scope + $filters;
-$filtered = $model->get_total_records($filtered_options);
-$rows = $model->get_many($filtered_options + $paging);
-
-return $this->response->setJSON([
-    'draw'            => (int) $draw,
-    'recordsTotal'    => (int) $total,
-    'recordsFiltered' => (int) $filtered,
-    'data'            => $rows,
-]);
-```
-
-Use distinct keys for scope and normalized filter options. On the PHP array union the left-hand values win. Use a model method that explicitly combines predicates when the same column participates in several constraints. Separate ordering from filtering even if the project's trait normally accepts both. If the CSRF filter rotates tokens, use the existing AJAX utility to send and refresh the token on each draw. Check a second request after search or pagination.
-
-For a lookup that uses the standard CI CSRF filter and has no shared AJAX wrapper, the server can add `'csrfHash' => csrf_hash()` to its successful JSON response. Prepare `$ajax_url = site_url('port_note_type/ajax_list');`, `$csrf_token_name = csrf_token();` and `$csrf_token_hash = csrf_hash();` in the list controller, pass them to the view, and render them in escaped `data-*` attributes. The following fragment shows the matching client for the sample's two text columns. Generate the action column and authorized action partial when wiring the full list.
-
-```php
-<table id="portNoteTypeList" class="table table-bordered align-middle w-100"
-       data-url="<?= esc($ajax_url, 'attr') ?>"
-       data-token-name="<?= esc($csrf_token_name, 'attr') ?>"
-       data-token-hash="<?= esc($csrf_token_hash, 'attr') ?>">
-    <thead><tr>
-        <th scope="col"><?= esc(lang('PortNoteType.code')) ?></th>
-        <th scope="col"><?= esc(lang('PortNoteType.name')) ?></th>
-    </tr></thead>
-    <tbody></tbody>
-</table>
-```
-
-```javascript
-$(function () {
-    const table = document.getElementById('portNoteTypeList');
-    const textCell = $.fn.dataTable.render.text();
-
-    $(table).DataTable({
-        serverSide: true,
-        processing: true,
-        ajax: {
-            url: table.dataset.url,
-            type: 'POST',
-            data: function (request) {
-                request[table.dataset.tokenName] = table.dataset.tokenHash;
-            },
-            dataSrc: function (response) {
-                table.dataset.tokenHash = response.csrfHash;
-                return response.data;
-            }
-        },
-        columns: [
-            { data: 'code', render: textCell },
-            { data: 'name', render: textCell }
-        ]
-    });
-});
-```
-
-If a page performs several simultaneous POSTs or has additional forms, use its existing shared token rotation and failure recovery for every form and table. Preserve a safe empty state when an AJAX error, expired session or denied permission interrupts a draw.
+The trait accepts `draw`, `start`, `length`, `search.value`, and `order`. It bounds the page length to 100 and treats `length = -1` as that maximum. Use the model's column map for sorting and its scoped builder for searches.
 
 ## Language keys
 

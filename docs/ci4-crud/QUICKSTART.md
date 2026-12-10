@@ -23,6 +23,8 @@ If the project already has a root `AGENTS.md`, apply the patch with `--exclude=A
 | `tools/ci4-crud/generate.py` | Optional terminal entry point for SQL files, SQL on stdin and images. |
 | `tools/ci4-crud/mcp_server.py` and `requirements.txt` | Optional local MCP provider for clients that consume prompts or tools. |
 
+Standard data lists use the server-side `App\Models\Traits\Datatables` trait and the shared `assets/js/data-lists.js` initializer. The bundled assets are from the npm packages `datatables.net@3.1.7` and `datatables.net-bs5@3.1.7`. Users and Roles are the working examples.
+
 ## Run it in Codex
 
 Open the target project. Type the skill name, then paste the DDL or attach an image showing the table's structure. These are complete example prompts.

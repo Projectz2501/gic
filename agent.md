@@ -4,7 +4,7 @@ Maintain the existing CodeIgniter MVC application. For a table-backed CRUD, run 
 
 ## Runtime and project boundaries
 
-- Target CodeIgniter **4.7.5**, PHP **8.5.12**, MySQL or MariaDB, Bootstrap **5**, and the project's installed jQuery and DataTables. Resolve the real application root from `spark`, `app/Config/Paths.php`, `composer.lock` or the nearest working module. A project may place `app` under `src`.
+- Target CodeIgniter **4.7.5**, PHP **8.5.12**, MySQL or MariaDB, Bootstrap **5**, and the project's bundled DataTables. Resolve the real application root from `spark`, `app/Config/Paths.php`, `composer.lock` or the nearest working module. A project may place `app` under `src`.
 - Use the installed framework's method signatures and the syntax accepted by PHP 8.5. Use `$this->request->getMethod() === 'POST'`. Follow the project's existing PHP coding conventions.
 - Preserve the host application's route prefix, template service, flash structure, permission helper, audit callbacks and locale directories. Read one comparable ordinary CRUD end to end before copying its conventions. Reporting, cargo placement, external integrations and authentication each have additional business rules specific to their modules.
 - Write new documentation, identifiers and comments in English. Use `lang()` for UI text. Write English messages by default. When the target requires another locale, put its translations in that locale's existing language directory. Honor an English-only output request. Comment the reason for a business rule or a compatibility choice when the code alone would leave it unclear.
@@ -21,6 +21,7 @@ Maintain the existing CodeIgniter MVC application. For a table-backed CRUD, run 
 ## Working rules
 
 - Render every CRUD add form from `frmadd.php` and every edit form from `frmedit.php` in the module's view directory. Both views can include the same field partial.
+- Use server-side DataTables for data lists by default. Follow Users and Roles and reuse `App\Models\Traits\Datatables` and `assets/js/data-lists.js`.
 - Name action resources in uppercase as `MODULE_CONTROLLER_METHOD`, such as `USER_ADD` for `add()` and `USER_DELETE` for `delete()`. Keep controller helpers private. Public support endpoints, including AJAX lists and Select2 lookups, enforce the resource of the page that uses them.
 
 - Keep request handling, session/flashdata access, validation, permission decisions and view-data preparation out of views. In each `add()` and `edit()`, check the action resource and use explicit `if ($this->request->getMethod() === 'POST') { ... } else { ... }` branches. POST reads permitted parameters, validates against a public group in `Config\Validation`, prepares database fields only after validation, and checks the write result. Redirect on validation failure or database failure with retained safe input and an actionable `message` flash; redirect on successful insert/update with an `alert-success` flash. Every delete/archive operation likewise reports its actual outcome. For ordinary non-sensitive forms, use `withInput()` to carry native validation errors and prior input across the redirect.

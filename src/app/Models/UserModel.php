@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Traits\Datatables;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 use Config\Administration;
 
 class UserModel extends Model
 {
+    use Datatables;
+
     protected $table = 'user';
     protected $primaryKey = 'user_id';
     protected $allowedFields = [
@@ -62,14 +65,24 @@ class UserModel extends Model
 
     public function administrationPage(): array
     {
-        $this->userAdministrationQuery();
+        $this->userAdministrationQuery($this->builder());
 
-        return $this->orderBy('user.username')->orderBy('user.user_id')->paginate(25);
+        return $this->orderBy('user.username')->orderBy('user.user_id')->paginate(self::DATATABLE_PAGE_LENGTH);
+    }
+
+    public function administrationDataTable(array $request): array
+    {
+        return $this->dataTablePage(
+            $this->userAdministrationQuery($this->db->table($this->table)),
+            $request,
+            ['user.username', 'user.name', 'user.email', 'role.name', 'status.name'],
+            'user.user_id',
+        );
     }
 
     public function administrationRecord(int $userId): ?array
     {
-        return $this->userAdministrationQuery()
+        return $this->userAdministrationQuery($this->builder())
             ->where('user.user_id', $userId)
             ->get()
             ->getRowArray();
@@ -211,9 +224,9 @@ class UserModel extends Model
             ->getRowArray() !== null;
     }
 
-    private function userAdministrationQuery(): BaseBuilder
+    private function userAdministrationQuery(BaseBuilder $query): BaseBuilder
     {
-        return $this->builder()
+        return $query
             ->select('user.user_id, user.username, user.name, user.email, user.role_id, user.status_id')
             ->select('user.created_at, user.updated_at, role.name AS role_name, status.name AS status_name, status.code AS status_code')
             ->join('role', 'role.role_id = user.role_id')
