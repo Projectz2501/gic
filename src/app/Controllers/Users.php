@@ -206,7 +206,9 @@ class Users extends BaseController
             $values[$field] = (string) ($retained[$field] ?? $defaults[$field] ?? '');
         }
 
-        return $this->renderPage('users/form', [
+        $view = $user === null ? 'users/frmadd' : 'users/frmedit';
+
+        return $this->renderPage($view, [
             'title'            => lang($user === null ? 'Users.add' : 'Users.edit'),
             'formUrl'          => $formUrl,
             'backUrl'          => url_to($this->backRoute()),

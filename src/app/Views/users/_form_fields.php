@@ -1,7 +1,3 @@
-<?= $this->extend('gic/layout') ?>
-
-<?= $this->section('content') ?>
-<form class="gic-sign-in rounded border bg-white p-3" action="<?= esc($formUrl, 'attr') ?>" method="post">
     <?= csrf_field() ?>
     <?php if ($errors !== []) : ?>
         <div class="alert alert-danger" role="alert">
@@ -65,5 +61,3 @@
         <button class="btn btn-primary" type="submit"><?= esc(lang('Users.save')) ?></button>
         <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Users.back')) ?></a>
     </div>
-</form>
-<?= $this->endSection() ?>
