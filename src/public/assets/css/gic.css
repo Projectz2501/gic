@@ -91,6 +91,11 @@
     overflow-wrap: anywhere;
 }
 
+.gic-crud-card .card-header h1 {
+    margin: 0;
+    font-size: 1.375rem;
+}
+
 .gic-sign-in {
     max-width: 24rem;
 }

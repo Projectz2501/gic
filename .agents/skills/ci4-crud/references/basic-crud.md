@@ -1,21 +1,23 @@
-# Basic CRUD reference
+# Default CRUD template
 
-Use the supplied Transport Type example as the starting point for the structure and layout of an ordinary CRUD. Adapt the fields, lookups, layout variants, and lifecycle to the target schema and module. Read the example as reference source.
+Use Default as the starting point for an ordinary CRUD. Its views share the same GIC layouts as Users and Roles. Adapt the fields, validation, lookups, and record lifecycle to the target schema.
 
 | Component | File | Pattern to reuse |
 | --- | --- | --- |
-| Model | [TransportType.php](basic-crud/TransportType.php) | Define table and key metadata, return array records, and share the scoped query across reads. Map sortable and searchable fields to model-owned columns. |
-| Controller | [Transport_type.php](basic-crud/Transport_type.php) | Give each action its own method and permission check. Handle form rendering and submission in separate branches. Prepare flash messages and row actions in the controller. |
-| Add | [frmadd.php](basic-crud/views/frmadd.php) | Use a Bootstrap card, label and control rows, retained values, and Save and Cancel actions. |
-| Edit | [frmedit.php](basic-crud/views/frmedit.php) | Use the same layout as Add with record defaults and a route for the selected record. |
-| View | [frmview.php](basic-crud/views/frmview.php) | Present values read-only. Show status and audit details when the table supplies them. |
-| List | [list.php](basic-crud/views/list.php) | Place feedback and the permitted Add action above the table. Keep row actions together in their own column. |
+| Model | [DefaultModel.php](default/DefaultModel.php) | Define table and key metadata, protect write fields, and reuse the scoped query for detail, list, and DataTables reads. |
+| Controller | [DefaultController.php](default/DefaultController.php) | Check action resources, prepare view data, validate writes, and report their outcomes. |
+| Add | [frmadd.php](default/views/frmadd.php) | Use the shared card, field rows, validation errors, and Save and Cancel actions. |
+| Edit | [frmedit.php](default/views/frmedit.php) | Reuse the Add layout with retained values and the selected record's route. |
+| View | [frmview.php](default/views/frmview.php) | Show read-only fields and audit details when available. |
+| List | [list.php](default/views/list.php) | Keep feedback and Add above the bordered DataTable and group row actions in their own column. |
+| Shared fields | [_form_fields.php](default/views/_form_fields.php) | Adapt the example input to the actual schema. Keep labels and controls aligned with the shared form footer. |
 
-Apply the current GIC contracts when adapting the example.
+Replace the placeholders before installing a module.
 
-- Use the target table's exact primary key, column lengths, foreign keys, defaults, and audit fields from its schema. Use the installed base model and keep field protection enabled with an explicit allowlist. Resolve statuses by code and ask before adding a new status.
-- Use explicit routes and the route ID for record identity. Check the action resource and enforce POST and CSRF on writes. Use the requested deletion policy and the project's `MODULE_METHOD` resource names. The list and its read-only AJAX endpoint use the same permission.
-- Prepare validation errors, retained values, options, URLs, and permission flags in the controller. Check both the write result and the transaction outcome where multiple writes are involved. Escape all dynamic values in the views.
-- Use GIC's shared DataTables trait and initializer for lists. Follow Users and Roles for the GET feed, separate counts, and row actions. Use the target project's available status, template, and audit services.
+- Set `{{TABLE}}`, `{{PRIMARY_KEY}}`, `{{DISPLAY_FIELD}}`, and `{{DISPLAY_FIELD_LENGTH}}` from the schema. Rename the classes and files for the module. Adjust route parameter types for the primary key. Apply the eligible-record scope to both reads and writes.
+- Set `{{VIEW_DIRECTORY}}`, `{{LANGUAGE_FILE}}`, `{{VALIDATION_GROUP}}`, `{{ROUTE_NAME_PREFIX}}`, and `{{MODULE_CODE}}` to the project's module names. Add the named routes, language strings, and validation rules. Use the actual authorization guard for the target module. Use a single shared field partial for Add and Edit.
+- Register the uppercase `MODULE_METHOD` resources and check the same list resource on the GET data feed. Apply CSRF to every write route. Use the previously agreed deletion policy to implement `removeRecord()`. Apply the table's audit convention and resolve statuses by code. Ask before adding a new status.
+- Pass approved text fields and errors back to the form. For forms with secrets, use the protected flash approach in Users. For related writes, such as a role and its grants, use a transaction and check each result.
+- Keep shared form, detail, and list layouts under `src/app/Views/gic/crud/`. Use view sections for module-specific content such as Roles' Resources tab. Include the authorized action forms and server-rendered list fallback.
 
-Workspace clients can read the six files from `.agents/skills/ci4-crud/references/basic-crud/`. MCP clients can call `get_crud_example` with `part` set to `model`, `controller`, `frmadd`, `frmedit`, `frmview`, or `list`.
+Workspace clients can read the PHP files from `.agents/skills/ci4-crud/references/default/`. MCP clients can call `get_crud_example` with `part` set to `model`, `controller`, `frmadd`, `frmedit`, `frmview`, `list`, or `form_fields`.

@@ -35,7 +35,13 @@ class RoleModel extends Model
 
     public function administrationRecord(int $id): ?array
     {
-        return $this->administrationQuery($this->builder())->where('role.role_id', $id)->get()->getRowArray();
+        return $this->administrationQuery($this->builder())
+            ->select('creator.username AS created_by_name, editor.username AS updated_by_name')
+            ->join('user AS creator', 'creator.user_id = role.created_by', 'left')
+            ->join('user AS editor', 'editor.user_id = role.updated_by', 'left')
+            ->where('role.role_id', $id)
+            ->get()
+            ->getRowArray();
     }
 
     public function editableStatuses(): array

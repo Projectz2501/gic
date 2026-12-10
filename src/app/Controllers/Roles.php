@@ -28,13 +28,20 @@ class Roles extends BaseController
         $pager = $model->pager;
 
         return $this->renderPage('roles/list', [
-            'title'          => lang('Roles.title'),
-            'roles'          => $roles,
-            'addUrl'         => $this->hasAdministratorResource('ROLE_ADD') ? url_to('roles-add') : null,
-            'showActions'    => $this->hasAdministratorResource('ROLE_EDIT') || $this->hasAdministratorResource('ROLE_DELETE'),
-            'pagination'     => $pager->links(),
-            'dataTableUrl'   => url_to('roles-data'),
-            'dataTableStart' => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
+            'title'            => lang('Roles.title'),
+            'rows'             => $roles,
+            'listColumns'      => [
+                'name' => lang('Roles.name'),
+                'status_name' => lang('Roles.status'),
+            ],
+            'recordLinkColumn' => 'name',
+            'addUrl'           => $this->hasAdministratorResource('ROLE_ADD') ? url_to('roles-add') : null,
+            'addLabel'         => lang('Roles.add'),
+            'showActions'      => $this->hasAdministratorResource('ROLE_EDIT') || $this->hasAdministratorResource('ROLE_DELETE'),
+            'emptyMessage'     => lang('Roles.empty'),
+            'pagination'      => $pager->links(),
+            'dataTableUrl'     => url_to('roles-data'),
+            'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
         ]);
     }
 
@@ -51,7 +58,7 @@ class Roles extends BaseController
             'name'        => $role['name'],
             'status_name' => $role['status_name'],
             'viewUrl'     => $role['viewUrl'],
-            'actions'     => view('roles/_actions', ['editUrl' => $role['editUrl'], 'deleteUrl' => $role['deleteUrl']]),
+            'actions'     => view('gic/crud/actions', $role['actions']),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
@@ -68,10 +75,20 @@ class Roles extends BaseController
         $assigned = $model->grantedResourceIds((int) $role['role_id']);
 
         return $this->renderPage('roles/frmview', [
-            'title'  => lang('Roles.view'),
-            'role'   => $role + $this->writeActions($role),
-            'groups' => $this->resourceGroups($model->resources(), $assigned, $assigned, (bool) $role['is_administrator'], false),
-            'backUrl' => url_to($this->backRoute()),
+            'title'         => lang('Roles.view'),
+            'titleInCard'   => true,
+            'detailFields'  => array_filter([
+                lang('Roles.name') => $role['name'],
+                lang('Roles.status') => $role['status_name'],
+                lang('Gic.created') => $role['created_at'],
+                lang('Gic.createdBy') => $role['created_by_name'],
+                lang('Gic.updated') => $role['updated_at'],
+                lang('Gic.updatedBy') => $role['updated_by_name'],
+            ], static fn ($value): bool => $value !== null),
+            'detailActions' => $this->writeActions($role),
+            'groups'        => $this->resourceGroups($model->resources(), $assigned, $assigned, (bool) $role['is_administrator'], false),
+            'backUrl'       => url_to($this->backRoute()),
+            'backLabel'     => lang('Roles.back'),
         ]);
     }
 
@@ -203,6 +220,8 @@ class Roles extends BaseController
 
         return $this->renderPage($view, [
             'title'       => lang($role === null ? 'Roles.add' : 'Roles.edit'),
+            'titleInCard' => true,
+            'saveLabel'   => lang('Roles.save'),
             'formUrl'     => $formUrl,
             'backUrl'     => url_to($this->backRoute()),
             'form_values' => ['name' => is_scalar($name) ? (string) $name : '', 'status_id' => is_scalar($status) ? (string) $status : ''],
@@ -282,6 +301,8 @@ class Roles extends BaseController
         $editable = $role['status_code'] !== ST_DELETED;
 
         return [
+            'editLabel'   => lang('Roles.edit'),
+            'deleteLabel' => lang('Roles.delete'),
             'editUrl'   => $editable && $this->hasAdministratorResource('ROLE_EDIT') ? url_to('roles-edit', $role['role_id']) : null,
             'deleteUrl' => $editable && ! $role['is_administrator'] && $this->hasAdministratorResource('ROLE_DELETE')
                 ? url_to('roles-delete', $role['role_id']) : null,
@@ -293,7 +314,7 @@ class Roles extends BaseController
         $canView = $this->hasAdministratorResource('ROLE_VIEW');
         foreach ($roles as &$role) {
             $role['viewUrl'] = $canView ? url_to('roles-view', $role['role_id']) : null;
-            $role += $this->writeActions($role);
+            $role['actions'] = $this->writeActions($role);
         }
         unset($role);
 

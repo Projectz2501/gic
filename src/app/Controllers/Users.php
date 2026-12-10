@@ -35,13 +35,23 @@ class Users extends BaseController
         $pager = $model->pager;
 
         return $this->renderPage('users/list', [
-            'title'          => lang('Users.title'),
-            'users'          => $users,
-            'addUrl'         => $this->hasAdministratorResource('USER_ADD') ? url_to('users-add') : null,
-            'showActions'    => $this->hasAdministratorResource('USER_EDIT') || $this->hasAdministratorResource('USER_DELETE'),
-            'pagination'     => $pager->links(),
-            'dataTableUrl'   => url_to('users-data'),
-            'dataTableStart' => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
+            'title'            => lang('Users.title'),
+            'rows'             => $users,
+            'listColumns'      => [
+                'username' => lang('Gic.username'),
+                'name' => lang('Users.name'),
+                'email' => lang('Users.email'),
+                'role_name' => lang('Users.role'),
+                'status_name' => lang('Users.status'),
+            ],
+            'recordLinkColumn' => 'username',
+            'addUrl'           => $this->hasAdministratorResource('USER_ADD') ? url_to('users-add') : null,
+            'addLabel'         => lang('Users.add'),
+            'showActions'      => $this->hasAdministratorResource('USER_EDIT') || $this->hasAdministratorResource('USER_DELETE'),
+            'emptyMessage'     => lang('Users.empty'),
+            'pagination'      => $pager->links(),
+            'dataTableUrl'     => url_to('users-data'),
+            'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
         ]);
     }
 
@@ -61,7 +71,7 @@ class Users extends BaseController
             'role_name'   => $user['role_name'],
             'status_name' => $user['status_name'],
             'viewUrl'     => $user['viewUrl'],
-            'actions'     => view('users/actions', ['editUrl' => $user['editUrl'], 'deleteUrl' => $user['deleteUrl']]),
+            'actions'     => view('gic/crud/actions', $user['actions']),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
@@ -76,9 +86,22 @@ class Users extends BaseController
         $user = $this->findUser($id);
 
         return $this->renderPage('users/frmview', [
-            'title'   => lang('Users.view'),
-            'user'    => $user + $this->writeActions($user),
-            'backUrl' => url_to($this->backRoute()),
+            'title'         => lang('Users.view'),
+            'titleInCard'   => true,
+            'detailFields'  => array_filter([
+                lang('Gic.username') => $user['username'],
+                lang('Users.name') => $user['name'],
+                lang('Users.email') => $user['email'],
+                lang('Users.role') => $user['role_name'],
+                lang('Users.status') => $user['status_name'],
+                lang('Gic.created') => $user['created_at'],
+                lang('Gic.createdBy') => $user['created_by_name'],
+                lang('Gic.updated') => $user['updated_at'],
+                lang('Gic.updatedBy') => $user['updated_by_name'],
+            ], static fn ($value): bool => $value !== null),
+            'detailActions' => $this->writeActions($user),
+            'backUrl'       => url_to($this->backRoute()),
+            'backLabel'     => lang('Users.back'),
         ]);
     }
 
@@ -226,6 +249,8 @@ class Users extends BaseController
 
         return $this->renderPage($view, [
             'title'            => lang($user === null ? 'Users.add' : 'Users.edit'),
+            'titleInCard'      => true,
+            'saveLabel'        => lang('Users.save'),
             'formUrl'          => $formUrl,
             'backUrl'          => url_to($this->backRoute()),
             'form_values'      => $values,
@@ -275,6 +300,8 @@ class Users extends BaseController
         $editable = $user['status_code'] !== ST_DELETED;
 
         return [
+            'editLabel'   => lang('Users.edit'),
+            'deleteLabel' => lang('Users.delete'),
             'editUrl'   => $editable && $this->hasAdministratorResource('USER_EDIT')
                 ? url_to('users-edit', $user['user_id']) : null,
             'deleteUrl' => $editable && $this->hasAdministratorResource('USER_DELETE')
@@ -287,7 +314,7 @@ class Users extends BaseController
         $canView = $this->hasAdministratorResource('USER_VIEW');
         foreach ($users as &$user) {
             $user['viewUrl'] = $canView ? url_to('users-view', $user['user_id']) : null;
-            $user += $this->writeActions($user);
+            $user['actions'] = $this->writeActions($user);
         }
         unset($user);
 

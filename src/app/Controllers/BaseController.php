@@ -66,6 +66,7 @@ abstract class BaseController extends Controller
             'usersUrl'      => $this->hasAdministratorResource('USER_LIST') ? url_to('users-list') : null,
             'rolesUrl'      => $this->hasAdministratorResource('ROLE_LIST') ? url_to('roles-list') : null,
             'message'       => session()->getFlashdata('message'),
+            'titleInCard'   => false,
         ];
         $data['dataTableAssets'] = isset($data['dataTableUrl']) ? [
             'css'  => base_url('assets/vendor/datatables/dataTables.bootstrap5.min.css'),

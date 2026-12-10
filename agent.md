@@ -20,7 +20,7 @@ Maintain the existing CodeIgniter MVC application. For a table-backed CRUD, run 
 
 ## Working rules
 
-- Follow the [Transport Type reference](.agents/skills/ci4-crud/references/basic-crud.md) for the structure and layout of a basic CRUD. Adapt each module to its schema and current GIC contracts.
+- Follow the [Default CRUD template](.agents/skills/ci4-crud/references/basic-crud.md) for the structure and layout of a basic CRUD. Adapt each module to its schema and current GIC contracts.
 - Render every CRUD add form from `frmadd.php` and every edit form from `frmedit.php` in the module's view directory. Both views can include the same field partial.
 - Use server-side DataTables for data lists by default. Follow Users and Roles and reuse `App\Models\Traits\Datatables` and `assets/js/data-lists.js`.
 - Name action resources in uppercase as `MODULE_CONTROLLER_METHOD`, such as `USER_ADD` for `add()` and `USER_DELETE` for `delete()`. Keep controller helpers private. Public support endpoints, including AJAX lists and Select2 lookups, enforce the resource of the page that uses them.

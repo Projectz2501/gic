@@ -6,7 +6,6 @@ return [
     'add'               => 'Add role',
     'edit'              => 'Edit role',
     'delete'            => 'Delete',
-    'actions'           => 'Actions',
     'name'              => 'Role name',
     'status'            => 'Status',
     'details'           => 'Role details',

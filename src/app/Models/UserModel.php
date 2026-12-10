@@ -83,6 +83,9 @@ class UserModel extends Model
     public function administrationRecord(int $userId): ?array
     {
         return $this->userAdministrationQuery($this->builder())
+            ->select('creator.username AS created_by_name, editor.username AS updated_by_name')
+            ->join('user AS creator', 'creator.user_id = user.created_by', 'left')
+            ->join('user AS editor', 'editor.user_id = user.updated_by', 'left')
             ->where('user.user_id', $userId)
             ->get()
             ->getRowArray();

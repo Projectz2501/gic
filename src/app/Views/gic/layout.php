@@ -34,7 +34,9 @@
         <?php endif ?>
     </nav>
     <main class="gic-main">
-        <h1><?= esc($title) ?></h1>
+        <?php if (! $titleInCard) : ?>
+            <h1><?= esc($title) ?></h1>
+        <?php endif ?>
         <?php if ($message !== null) : ?>
             <p class="alert <?= esc($message['class'], 'attr') ?>" role="status"><?= esc($message['message']) ?></p>
         <?php endif ?>
