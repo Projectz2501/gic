@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= esc($title) ?> | <?= esc(lang('Gic.brand')) ?></title>
+    <link rel="stylesheet" href="<?= esc($bootstrapCss, 'attr') ?>">
+    <link rel="stylesheet" href="<?= esc($appCss, 'attr') ?>">
+</head>
+<body class="gic-shell">
+    <nav class="gic-sidebar" aria-label="<?= esc(lang('Gic.navigation'), 'attr') ?>">
+        <a class="gic-brand" href="<?= esc($contentUrl, 'attr') ?>"><?= esc(lang('Gic.brand')) ?></a>
+        <?php if ($showSignOut) : ?>
+            <form method="post" action="<?= esc($sessionAction, 'attr') ?>">
+                <?= csrf_field() ?>
+                <button class="gic-session-action btn" type="submit"><?= esc(lang('Gic.signOut')) ?></button>
+            </form>
+        <?php else : ?>
+            <a class="gic-session-action btn" href="<?= esc($sessionAction, 'attr') ?>"><?= esc(lang('Gic.signIn')) ?></a>
+        <?php endif ?>
+    </nav>
+    <main class="gic-main">
+        <h1><?= esc($title) ?></h1>
+        <?= $this->renderSection('content') ?>
+    </main>
+</body>
+</html>

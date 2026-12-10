@@ -203,6 +203,14 @@ This starter supplies Docker configuration and initialization tools. The first s
 
     Commit the migration with the feature that needs it. On another machine, run migrate --all after pulling those changes. See [CodeIgniter migrations](https://codeigniter4.github.io/CodeIgniter4/dbmgmt/migration.html).
 
+    The baseline migration creates the schema from the GIC Workbench model. For a fresh development database, create two test accounts after applying the migration.
+
+    ```bash
+    docker compose exec --user www-data app php spark db:seed DemoAdministrators
+    ```
+
+    The seeder prints generated passwords once and requires an empty user table. The `demo-admin` and `demo-admin-2` accounts have the `ADMINISTRATOR` role with the `DASHBOARD_VIEW` resource. The public page is `/`. Sign in from the sidebar to reach `/dashboard`.
+
     For an intentional PHP dependency update:
 
     ```bash

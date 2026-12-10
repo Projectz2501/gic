@@ -1,0 +1,77 @@
+.gic-shell {
+    display: grid;
+    grid-template-columns: clamp(6.5rem, 19vw, 14rem) minmax(0, 1fr);
+    min-height: 100vh;
+    margin: 0;
+    background: #f7f8fa;
+    color: #172235;
+    font-family: system-ui, sans-serif;
+}
+
+.gic-sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-self: start;
+    gap: 2rem;
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(0.75rem, 2.5vw, 1.75rem);
+    background: #18243a;
+}
+
+.gic-brand {
+    align-self: start;
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.gic-brand:hover,
+.gic-brand:focus-visible {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.gic-session-action {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.55rem 0.4rem;
+    border: 1px solid #8494af;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+.gic-session-action:hover,
+.gic-session-action:focus-visible {
+    border-color: #bac8de;
+    background: #2b3d59;
+    color: #fff;
+}
+
+.gic-main {
+    min-width: 0;
+    padding: clamp(1.25rem, 5vw, 4.5rem);
+}
+
+.gic-main h1 {
+    margin: 0 0 1.5rem;
+    font-size: clamp(1.75rem, 4vw, 3rem);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.gic-sign-in {
+    max-width: 24rem;
+}

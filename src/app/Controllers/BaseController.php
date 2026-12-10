@@ -22,6 +22,10 @@ use Psr\Log\LoggerInterface;
  */
 abstract class BaseController extends Controller
 {
+    protected const AUTH_USER_ID = 'gic_user_id';
+
+    protected $helpers = ['url'];
+
     /**
      * Be sure to declare properties for any property fetch you initialized.
      * The creation of dynamic property is deprecated in PHP 8.2.
@@ -45,5 +49,19 @@ abstract class BaseController extends Controller
 
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
+    }
+
+    protected function renderPage(string $view, array $data, int $status = 200): ResponseInterface
+    {
+        $showSignOut = is_int(session()->get(self::AUTH_USER_ID));
+        $data += [
+            'bootstrapCss'  => base_url('assets/vendor/bootstrap/bootstrap.min.css'),
+            'appCss'        => base_url('assets/css/gic.css'),
+            'contentUrl'    => site_url(),
+            'showSignOut'   => $showSignOut,
+            'sessionAction' => url_to($showSignOut ? 'sign-out' : 'sign-in'),
+        ];
+
+        return $this->response->noCache()->setStatusCode($status)->setBody(view($view, $data));
     }
 }

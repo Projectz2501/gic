@@ -41,4 +41,15 @@ class Validation extends BaseConfig
     // --------------------------------------------------------------------
     // Rules
     // --------------------------------------------------------------------
+
+    public array $signIn = [
+        'username' => [
+            'label' => 'Gic.username',
+            'rules' => 'required|max_length[45]',
+        ],
+        'password' => [
+            'label' => 'Gic.password',
+            'rules' => 'required|max_length[4096]',
+        ],
+    ];
 }
