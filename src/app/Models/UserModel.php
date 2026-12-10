@@ -11,14 +11,130 @@ class UserModel extends Model
 {
     use Datatables;
 
+    public const KEY = 'user_id';
+    public const FIELD = 'username';
+
     protected $table = 'user';
-    protected $primaryKey = 'user_id';
+    protected $primaryKey = self::KEY;
+    protected $returnType = 'array';
     protected $allowedFields = [
         'username', 'name', 'email', 'password', 'role_id', 'status_id',
         'created_at', 'created_by', 'updated_at', 'updated_by',
     ];
 
     private const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=4,p=1$UC83QUpZT3dPYVlHSFBZWQ$FSVdGLWi9FlClEgMImuskJoowcIs5XjegDzIqy5W+rk';
+
+    public function listPage(): array
+    {
+        $this->recordQuery($this->builder());
+
+        return $this->orderBy('user.' . self::FIELD)->orderBy('user.' . self::KEY)->paginate(self::DATATABLE_PAGE_LENGTH);
+    }
+
+    public function tableData(array $request): array
+    {
+        return $this->dataTablePage(
+            $this->recordQuery($this->db->table($this->table)),
+            $request,
+            ['user.' . self::FIELD, 'user.name', 'user.email', 'role.name', 'status.name'],
+            'user.' . self::KEY,
+        );
+    }
+
+    public function record(int $userId): ?array
+    {
+        return $this->recordQuery($this->builder())
+            ->select('creator.username AS created_by_name, editor.username AS updated_by_name')
+            ->join('user AS creator', 'creator.user_id = user.created_by', 'left')
+            ->join('user AS editor', 'editor.user_id = user.updated_by', 'left')
+            ->where('user.' . self::KEY, $userId)
+            ->get()
+            ->getRowArray();
+    }
+
+    public function saveRecord(?int $userId, int $actorId, array $fields): ?string
+    {
+        $permission = $userId === null ? 'USER_ADD' : 'USER_EDIT';
+
+        return $this->withUserWriteLock($actorId, $permission, function () use ($userId, $actorId, $fields): ?string {
+            $current = $userId === null ? null : $this->record($userId);
+            if ($userId !== null && ($current === null || $current['status_code'] === ST_DELETED)) {
+                return 'noLongerEditable';
+            }
+
+            $currentRoleId = $current === null ? null : (int) $current['role_id'];
+            if (! array_key_exists($fields['role_id'], $this->assignableRoles($currentRoleId))) {
+                return 'invalidRole';
+            }
+
+            if (! array_key_exists($fields['status_id'], $this->editableStatuses())) {
+                return 'invalidStatus';
+            }
+
+            $username = $this->builder()->where('username', $fields['username']);
+            if ($userId !== null) {
+                $username->where(self::KEY . ' !=', $userId);
+            }
+            if ($username->countAllResults() > 0) {
+                return 'usernameTaken';
+            }
+
+            if ($userId === null) {
+                $fields['created_at'] = date('Y-m-d H:i:s');
+                $fields['created_by'] = $actorId;
+
+                return $this->insert($fields) === false ? 'saveFailed' : null;
+            }
+
+            $changesOwnAccess = $userId === $actorId
+                && ($fields['role_id'] !== $currentRoleId || $fields['status_id'] !== (int) $current['status_id']);
+            if ($changesOwnAccess && ! $this->hasOtherActiveAdministrator($actorId)) {
+                return 'lastAdministrator';
+            }
+
+            $fields['updated_at'] = date('Y-m-d H:i:s');
+            $fields['updated_by'] = $actorId;
+
+            return $this->update($userId, $fields) ? null : 'saveFailed';
+        });
+    }
+
+    public function removeRecord(int $userId, int $actorId): ?string
+    {
+        return $this->withUserWriteLock($actorId, 'USER_DELETE', function () use ($userId, $actorId): ?string {
+            $current = $this->record($userId);
+            if ($current === null || $current['status_code'] === ST_DELETED) {
+                return 'alreadyDeleted';
+            }
+
+            if ($userId === $actorId && ! $this->hasOtherActiveAdministrator($actorId)) {
+                return 'lastAdministrator';
+            }
+
+            $deleted = $this->db->table('status')->where('code', ST_DELETED)->limit(2)->get()->getResultArray();
+            if (count($deleted) !== 1) {
+                return 'deleteFailed';
+            }
+
+            return $this->update($userId, [
+                'status_id'  => (int) $deleted[0]['status_id'],
+                'updated_at' => date('Y-m-d H:i:s'),
+                'updated_by' => $actorId,
+            ]) ? null : 'deleteFailed';
+        });
+    }
+
+    public function editableStatuses(): array
+    {
+        $statuses = $this->db->table('status')
+            ->select('status_id, name')
+            ->whereIn('code', [ST_ACTIVE, ST_INACTIVE])
+            ->orderBy('code')
+            ->get()
+            ->getResultArray();
+
+        return array_column($statuses, 'name', 'status_id');
+    }
 
     public function authenticate(string $username, string $password): ?int
     {
@@ -63,34 +179,6 @@ class UserModel extends Model
         return array_column($resources, 'code');
     }
 
-    public function administrationPage(): array
-    {
-        $this->userAdministrationQuery($this->builder());
-
-        return $this->orderBy('user.username')->orderBy('user.user_id')->paginate(self::DATATABLE_PAGE_LENGTH);
-    }
-
-    public function administrationDataTable(array $request): array
-    {
-        return $this->dataTablePage(
-            $this->userAdministrationQuery($this->db->table($this->table)),
-            $request,
-            ['user.username', 'user.name', 'user.email', 'role.name', 'status.name'],
-            'user.user_id',
-        );
-    }
-
-    public function administrationRecord(int $userId): ?array
-    {
-        return $this->userAdministrationQuery($this->builder())
-            ->select('creator.username AS created_by_name, editor.username AS updated_by_name')
-            ->join('user AS creator', 'creator.user_id = user.created_by', 'left')
-            ->join('user AS editor', 'editor.user_id = user.updated_by', 'left')
-            ->where('user.user_id', $userId)
-            ->get()
-            ->getRowArray();
-    }
-
     public function assignableRoles(?int $currentRoleId = null): array
     {
         $roles = $this->db->table('role')
@@ -105,88 +193,13 @@ class UserModel extends Model
         return array_column($roles->groupEnd()->orderBy('role.name')->get()->getResultArray(), 'name', 'role_id');
     }
 
-    public function editableStatuses(): array
+    private function recordQuery(BaseBuilder $query): BaseBuilder
     {
-        $statuses = $this->db->table('status')
-            ->select('status_id, name')
-            ->whereIn('code', [ST_ACTIVE, ST_INACTIVE])
-            ->orderBy('code')
-            ->get()
-            ->getResultArray();
-
-        return array_column($statuses, 'name', 'status_id');
-    }
-
-    public function saveManagedUser(?int $userId, int $actorId, array $fields): ?string
-    {
-        $permission = $userId === null ? 'USER_ADD' : 'USER_EDIT';
-
-        return $this->withUserWriteLock($actorId, $permission, function () use ($userId, $actorId, $fields): ?string {
-            $current = $userId === null ? null : $this->administrationRecord($userId);
-            if ($userId !== null && ($current === null || $current['status_code'] === ST_DELETED)) {
-                return 'noLongerEditable';
-            }
-
-            $currentRoleId = $current === null ? null : (int) $current['role_id'];
-            if (! array_key_exists($fields['role_id'], $this->assignableRoles($currentRoleId))) {
-                return 'invalidRole';
-            }
-
-            if (! array_key_exists($fields['status_id'], $this->editableStatuses())) {
-                return 'invalidStatus';
-            }
-
-            $username = $this->builder()->where('username', $fields['username']);
-            if ($userId !== null) {
-                $username->where('user_id !=', $userId);
-            }
-            if ($username->countAllResults() > 0) {
-                return 'usernameTaken';
-            }
-
-            if ($userId === null) {
-                $fields['created_at'] = date('Y-m-d H:i:s');
-                $fields['created_by'] = $actorId;
-
-                return $this->insert($fields) === false ? 'saveFailed' : null;
-            }
-
-            $changesOwnAccess = $userId === $actorId
-                && ($fields['role_id'] !== $currentRoleId || $fields['status_id'] !== (int) $current['status_id']);
-            if ($changesOwnAccess && ! $this->hasOtherActiveAdministrator($actorId)) {
-                return 'lastAdministrator';
-            }
-
-            $fields['updated_at'] = date('Y-m-d H:i:s');
-            $fields['updated_by'] = $actorId;
-
-            return $this->update($userId, $fields) ? null : 'saveFailed';
-        });
-    }
-
-    public function markDeleted(int $userId, int $actorId): ?string
-    {
-        return $this->withUserWriteLock($actorId, 'USER_DELETE', function () use ($userId, $actorId): ?string {
-            $current = $this->administrationRecord($userId);
-            if ($current === null || $current['status_code'] === ST_DELETED) {
-                return 'alreadyDeleted';
-            }
-
-            if ($userId === $actorId && ! $this->hasOtherActiveAdministrator($actorId)) {
-                return 'lastAdministrator';
-            }
-
-            $deleted = $this->db->table('status')->where('code', ST_DELETED)->limit(2)->get()->getResultArray();
-            if (count($deleted) !== 1) {
-                return 'deleteFailed';
-            }
-
-            return $this->update($userId, [
-                'status_id'  => (int) $deleted[0]['status_id'],
-                'updated_at' => date('Y-m-d H:i:s'),
-                'updated_by' => $actorId,
-            ]) ? null : 'deleteFailed';
-        });
+        return $query
+            ->select('user.user_id, user.username, user.name, user.email, user.role_id, user.status_id')
+            ->select('user.created_at, user.updated_at, role.name AS role_name, status.name AS status_name, status.code AS status_code')
+            ->join('role', 'role.role_id = user.role_id')
+            ->join('status', 'status.status_id = user.status_id');
     }
 
     private function withUserWriteLock(int $actorId, string $resource, callable $write): ?string
@@ -225,15 +238,6 @@ class UserModel extends Model
             ->limit(1)
             ->get()
             ->getRowArray() !== null;
-    }
-
-    private function userAdministrationQuery(BaseBuilder $query): BaseBuilder
-    {
-        return $query
-            ->select('user.user_id, user.username, user.name, user.email, user.role_id, user.status_id')
-            ->select('user.created_at, user.updated_at, role.name AS role_name, status.name AS status_name, status.code AS status_code')
-            ->join('role', 'role.role_id = user.role_id')
-            ->join('status', 'status.status_id = user.status_id');
     }
 
     private function activeResourceQuery(int $userId): BaseBuilder

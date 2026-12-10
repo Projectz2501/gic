@@ -20,7 +20,7 @@ If the project already has a root `AGENTS.md`, apply the patch with `--exclude=A
 | `.agents/skills/ci4-crud-schema/SKILL.md` | Schema extraction and field mapping for DDL and screenshots. |
 | `.agents/skills/ci4-crud-review/SKILL.md` | Acceptance checks for routes, writes, permissions, forms and list counts. |
 | `.agents/skills/ci4-crud/references/backend.md` and `interface.md` | Adaptable PHP examples, model contracts, routes, Bootstrap controls and the DataTables response. |
-| [Default CRUD template](../../.agents/skills/ci4-crud/references/basic-crud.md) | The schema-neutral model, controller, and `frmadd.php`, `frmedit.php`, `frmview.php`, and `list.php` views. |
+| [Default CRUD template](../../.agents/skills/ci4-crud/references/basic-crud.md) | The schema-neutral model, controller, and `frmadd.php`, `frmedit.php`, `frmview.php`, and `list.php` views with their own page markup. |
 | `tools/ci4-crud/generate.py` | Optional terminal entry point for SQL files, SQL on stdin and images. |
 | `tools/ci4-crud/mcp_server.py` and `requirements.txt` | Optional local MCP provider for clients that consume prompts or tools. |
 

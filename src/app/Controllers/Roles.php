@@ -10,118 +10,123 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 class Roles extends BaseController
 {
+    private const RESOURCE = 'ROLE';
+    private const ROUTES = 'roles';
+    private const VIEWS = 'roles';
+    private const LANGUAGE = 'Roles';
+    private const VALIDATION = 'rolesForm';
     private const ID_RANGE = ['options' => ['min_range' => 1, 'max_range' => 4294967295]];
+    private const LIST_COLUMNS = [
+        RoleModel::FIELD => 'Roles.name',
+        'status_name'    => 'Roles.status',
+    ];
 
     public function index(): ResponseInterface
     {
-        return $this->denyUnlessAllowed('ROLE_LIST') ?? redirect()->route('roles-list');
+        return $this->denyUnlessAllowed('LIST') ?? redirect()->to($this->url('list'));
     }
 
     public function list(): ResponseInterface
     {
-        if (($denial = $this->denyUnlessAllowed('ROLE_LIST')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('LIST')) !== null) {
             return $denial;
         }
 
         $model = model(RoleModel::class);
-        $roles = $this->listRows($model->administrationPage());
+        $roles = $this->listRows($model->listPage());
         $pager = $model->pager;
 
-        return $this->renderPage('roles/list', [
-            'title'            => lang('Roles.title'),
+        return $this->renderPage(self::VIEWS . '/list', [
+            'title'            => $this->text('title'),
             'rows'             => $roles,
-            'listColumns'      => [
-                'name' => lang('Roles.name'),
-                'status_name' => lang('Roles.status'),
-            ],
-            'recordLinkColumn' => 'name',
-            'addUrl'           => $this->hasAdministratorResource('ROLE_ADD') ? url_to('roles-add') : null,
-            'addLabel'         => lang('Roles.add'),
-            'showActions'      => $this->hasAdministratorResource('ROLE_EDIT') || $this->hasAdministratorResource('ROLE_DELETE'),
-            'emptyMessage'     => lang('Roles.empty'),
+            'listColumns'      => array_map('lang', self::LIST_COLUMNS),
+            'recordLinkColumn' => RoleModel::FIELD,
+            'addUrl'           => $this->allowed('ADD') ? $this->url('add') : null,
+            'addLabel'         => $this->text('add'),
+            'showActions'      => $this->allowed('EDIT') || $this->allowed('DELETE'),
+            'emptyMessage'     => $this->text('empty'),
             'pagination'      => $pager->links(),
-            'dataTableUrl'     => url_to('roles-data'),
+            'dataTableUrl'     => $this->url('data'),
             'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
         ]);
     }
 
     public function ajax_list(): ResponseInterface
     {
-        if (! $this->hasAdministratorResource('ROLE_LIST')) {
+        if (! $this->allowed('LIST')) {
             $status = is_int(session()->get(self::AUTH_USER_ID)) ? 403 : 401;
 
             return $this->response->noCache()->setStatusCode($status)->setJSON(['error' => lang('Gic.accessDenied')]);
         }
 
-        $table = model(RoleModel::class)->administrationDataTable($this->request->getGet());
-        $table['data'] = array_map(static fn (array $role): array => [
-            'name'        => $role['name'],
-            'status_name' => $role['status_name'],
-            'viewUrl'     => $role['viewUrl'],
-            'actions'     => view('gic/crud/actions', $role['actions']),
+        $table = model(RoleModel::class)->tableData($this->request->getGet());
+        $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
+            'viewUrl' => $row['viewUrl'],
+            'actions' => view('gic/crud/actions', $row['actions']),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
     }
 
-    public function view(string $id): ResponseInterface
+    public function add(): ResponseInterface
     {
-        if (($denial = $this->denyUnlessAllowed('ROLE_VIEW')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('ADD')) !== null) {
             return $denial;
         }
 
-        $role = $this->findRole($id);
-        $model = model(RoleModel::class);
-        $assigned = $model->grantedResourceIds((int) $role['role_id']);
+        $formUrl = $this->url('add');
+        if ($this->request->getMethod() === 'POST') {
+            return $this->save($formUrl, null);
+        } else {
+            return $this->form('frmadd', $formUrl, null);
+        }
+    }
 
-        return $this->renderPage('roles/frmview', [
-            'title'         => lang('Roles.view'),
+    public function view(string $id): ResponseInterface
+    {
+        if (($denial = $this->denyUnlessAllowed('VIEW')) !== null) {
+            return $denial;
+        }
+
+        $role = $this->findRecord($id);
+        $model = model(RoleModel::class);
+        $assigned = $model->grantedResourceIds((int) $role[RoleModel::KEY]);
+
+        return $this->renderPage(self::VIEWS . '/frmview', [
+            'title'         => $this->text('view'),
             'titleInCard'   => true,
             'detailFields'  => array_filter([
-                lang('Roles.name') => $role['name'],
-                lang('Roles.status') => $role['status_name'],
+                $this->text('name') => $role[RoleModel::FIELD],
+                $this->text('status') => $role['status_name'],
                 lang('Gic.created') => $role['created_at'],
                 lang('Gic.createdBy') => $role['created_by_name'],
                 lang('Gic.updated') => $role['updated_at'],
                 lang('Gic.updatedBy') => $role['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
-            'detailActions' => $this->writeActions($role),
+            'detailActions' => $this->actions($role),
             'groups'        => $this->resourceGroups($model->resources(), $assigned, $assigned, (bool) $role['is_administrator'], false),
-            'backUrl'       => url_to($this->backRoute()),
-            'backLabel'     => lang('Roles.back'),
+            'backUrl'       => $this->backUrl(),
+            'backLabel'     => $this->text('back'),
         ]);
-    }
-
-    public function add(): ResponseInterface
-    {
-        if (($denial = $this->denyUnlessAllowed('ROLE_ADD')) !== null) {
-            return $denial;
-        }
-
-        $formUrl = url_to('roles-add');
-        if ($this->request->getMethod() === 'POST') {
-            return $this->save($formUrl, null);
-        } else {
-            return $this->renderForm('roles/frmadd', $formUrl, null);
-        }
     }
 
     public function edit(string $id): ResponseInterface
     {
-        if (($denial = $this->denyUnlessAllowed('ROLE_EDIT')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('EDIT')) !== null) {
             return $denial;
         }
 
-        $role = $this->findRole($id);
+        $role = $this->findRecord($id);
         if ($role['status_code'] === ST_DELETED) {
-            return $this->renderPage('gic/page', ['title' => lang('Roles.noLongerEditable')], 409);
+            return $this->renderPage('gic/page', ['title' => $this->text('noLongerEditable')], 409);
         }
 
-        $formUrl = url_to('roles-edit', $role['role_id']);
+        $roleId = (int) $role[RoleModel::KEY];
+        $formUrl = $this->url('edit', $roleId);
         if ($this->request->getMethod() === 'POST') {
-            return $this->save($formUrl, (int) $role['role_id']);
+            return $this->save($formUrl, $roleId);
         } else {
-            return $this->renderForm('roles/frmedit', $formUrl, $role);
+            return $this->form('frmedit', $formUrl, $role);
         }
     }
 
@@ -131,20 +136,20 @@ class Roles extends BaseController
             return $this->response->setStatusCode(405)->setHeader('Allow', 'POST');
         }
 
-        if (($denial = $this->denyUnlessAllowed('ROLE_DELETE')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('DELETE')) !== null) {
             return $denial;
         }
 
-        $roleId = (int) $this->findRole($id)['role_id'];
+        $roleId = (int) $this->findRecord($id)[RoleModel::KEY];
         try {
-            $error = model(RoleModel::class)->markDeleted($roleId, $this->actorId());
+            $error = model(RoleModel::class)->removeRecord($roleId, $this->actorId());
         } catch (DatabaseException $exception) {
             log_message('error', 'Could not change role {id} to DELETED.', ['id' => $roleId]);
             $error = 'deleteFailed';
         }
 
         if ($error !== null) {
-            $destination = $this->hasAdministratorResource('ROLE_VIEW') ? url_to('roles-view', $roleId) : url_to($this->backRoute());
+            $destination = $this->allowed('VIEW') ? $this->url('view', $roleId) : $this->backUrl();
 
             return redirect()->to($destination, 303)
                 ->with('message', $this->notice($error, 'alert-danger'))
@@ -164,18 +169,24 @@ class Roles extends BaseController
             'status_id' => is_string($status) ? $status : '',
         ];
         $errors = [];
-        if (! $this->validateData($values, 'rolesForm')) {
+        if (! $this->validateData($values, self::VALIDATION)) {
             $errors = $this->validator->getErrors();
         }
         if ($selected === null) {
-            $errors['resources'] = lang('Roles.invalidResources');
+            $errors['resources'] = $this->text('invalidResources');
         }
         if ($errors !== []) {
             return $this->formFailure($formUrl, $values, $selected ?? [], 'checkFields', $errors);
         }
 
         try {
-            $error = model(RoleModel::class)->saveRole($roleId, $this->actorId(), $values['name'], (int) $values['status_id'], $selected);
+            $error = model(RoleModel::class)->saveRecord(
+                $roleId,
+                $this->actorId(),
+                $values[RoleModel::FIELD],
+                (int) $values['status_id'],
+                $selected,
+            );
         } catch (DatabaseException $exception) {
             log_message('error', 'Could not save managed role.');
             $error = 'saveFailed';
@@ -194,44 +205,11 @@ class Roles extends BaseController
                 $values,
                 $selected,
                 $field === null ? $error : 'checkFields',
-                $field === null ? [] : [$field => lang('Roles.' . $error)],
+                $field === null ? [] : [$field => $this->text($error)],
             );
         }
 
         return $this->success($roleId === null ? 'createdRole' : 'updatedRole');
-    }
-
-    private function renderForm(string $view, string $formUrl, ?array $role): ResponseInterface
-    {
-        helper('form');
-        $errors = validation_errors();
-        $model = model(RoleModel::class);
-        $statuses = $model->editableStatuses();
-        $selected = $role === null ? [] : $model->grantedResourceIds((int) $role['role_id']);
-        $protected = (bool) ($role['is_administrator'] ?? false);
-        $priorChecked = old('resource_ids', $selected, false);
-        $checked = $this->parseResourceIds($priorChecked) ?? [];
-        // withInput() always stores POST, including submissions with zero checked boxes.
-        if (old('role_form', null, false) === '1' && old('resource_ids', null, false) === null) {
-            $checked = [];
-        }
-        $name = $protected ? $role['name'] : old('name', $role['name'] ?? '', false);
-        $status = $protected ? $role['status_id'] : old('status_id', $role['status_id'] ?? array_key_first($statuses), false);
-
-        return $this->renderPage($view, [
-            'title'       => lang($role === null ? 'Roles.add' : 'Roles.edit'),
-            'titleInCard' => true,
-            'saveLabel'   => lang('Roles.save'),
-            'formUrl'     => $formUrl,
-            'backUrl'     => url_to($this->backRoute()),
-            'form_values' => ['name' => is_scalar($name) ? (string) $name : '', 'status_id' => is_scalar($status) ? (string) $status : ''],
-            'statuses'    => $statuses,
-            'protected'   => $protected,
-            'groups'      => $this->resourceGroups($model->resources(), $selected, $checked, $protected, true),
-            'errors'      => $errors,
-            'firstTab'    => isset($errors['resources']) ? 'role-resources-tab' : 'role-details-tab',
-            'tabsScript'  => base_url('assets/js/role-form.js'),
-        ]);
     }
 
     private function formFailure(string $url, array $values, array $resourceIds, string $message, array $errors): RedirectResponse
@@ -255,6 +233,39 @@ class Roles extends BaseController
             ->withInput()
             ->with('message', $this->notice($message, 'alert-danger'))
             ->withCookies();
+    }
+
+    private function form(string $view, string $formUrl, ?array $role): ResponseInterface
+    {
+        helper('form');
+        $errors = validation_errors();
+        $model = model(RoleModel::class);
+        $statuses = $model->editableStatuses();
+        $selected = $role === null ? [] : $model->grantedResourceIds((int) $role[RoleModel::KEY]);
+        $protected = (bool) ($role['is_administrator'] ?? false);
+        $priorChecked = old('resource_ids', $selected, false);
+        $checked = $this->parseResourceIds($priorChecked) ?? [];
+        // withInput() always stores POST, including submissions with zero checked boxes.
+        if (old('role_form', null, false) === '1' && old('resource_ids', null, false) === null) {
+            $checked = [];
+        }
+        $name = $protected ? $role[RoleModel::FIELD] : old('name', $role[RoleModel::FIELD] ?? '', false);
+        $status = $protected ? $role['status_id'] : old('status_id', $role['status_id'] ?? array_key_first($statuses), false);
+
+        return $this->renderPage(self::VIEWS . '/' . $view, [
+            'title'       => $this->text($role === null ? 'add' : 'edit'),
+            'titleInCard' => true,
+            'saveLabel'   => $this->text('save'),
+            'formUrl'     => $formUrl,
+            'backUrl'     => $this->backUrl(),
+            'form_values' => ['name' => is_scalar($name) ? (string) $name : '', 'status_id' => is_scalar($status) ? (string) $status : ''],
+            'statuses'    => $statuses,
+            'protected'   => $protected,
+            'groups'      => $this->resourceGroups($model->resources(), $selected, $checked, $protected, true),
+            'errors'      => $errors,
+            'firstTab'    => isset($errors['resources']) ? 'role-resources-tab' : 'role-details-tab',
+            'tabsScript'  => base_url('assets/js/role-form.js'),
+        ]);
     }
 
     private function resourceGroups(array $resources, array $existing, array $checked, bool $administrator, bool $editing): array
@@ -296,57 +307,44 @@ class Roles extends BaseController
         return array_values($ids);
     }
 
-    private function writeActions(array $role): array
+    private function success(string $message): RedirectResponse
     {
-        $editable = $role['status_code'] !== ST_DELETED;
-
-        return [
-            'editLabel'   => lang('Roles.edit'),
-            'deleteLabel' => lang('Roles.delete'),
-            'editUrl'   => $editable && $this->hasAdministratorResource('ROLE_EDIT') ? url_to('roles-edit', $role['role_id']) : null,
-            'deleteUrl' => $editable && ! $role['is_administrator'] && $this->hasAdministratorResource('ROLE_DELETE')
-                ? url_to('roles-delete', $role['role_id']) : null,
-        ];
+        return redirect()->to($this->backUrl(), 303)
+            ->with('message', $this->notice($message, 'alert-success'))
+            ->withCookies();
     }
 
     private function listRows(array $roles): array
     {
-        $canView = $this->hasAdministratorResource('ROLE_VIEW');
+        $canView = $this->allowed('VIEW');
         foreach ($roles as &$role) {
-            $role['viewUrl'] = $canView ? url_to('roles-view', $role['role_id']) : null;
-            $role['actions'] = $this->writeActions($role);
+            $role['viewUrl'] = $canView ? $this->url('view', (int) $role[RoleModel::KEY]) : null;
+            $role['actions'] = $this->actions($role);
         }
         unset($role);
 
         return $roles;
     }
 
-    private function success(string $message): RedirectResponse
+    private function actions(array $role): array
     {
-        return redirect()->route($this->backRoute(), [], 303)
-            ->with('message', $this->notice($message, 'alert-success'))
-            ->withCookies();
+        $roleId = (int) $role[RoleModel::KEY];
+        $editable = $role['status_code'] !== ST_DELETED;
+
+        return [
+            'editLabel'   => $this->text('edit'),
+            'deleteLabel' => $this->text('delete'),
+            'editUrl'     => $editable && $this->allowed('EDIT')
+                ? $this->url('edit', $roleId) : null,
+            'deleteUrl'   => $editable && ! $role['is_administrator'] && $this->allowed('DELETE')
+                ? $this->url('delete', $roleId) : null,
+        ];
     }
 
-    private function notice(string $key, string $class): array
-    {
-        return ['class' => $class, 'message' => lang('Roles.' . $key)];
-    }
-
-    private function backRoute(): string
-    {
-        return $this->hasAdministratorResource('ROLE_LIST') ? 'roles-list' : 'content';
-    }
-
-    private function actorId(): int
-    {
-        return session()->get(self::AUTH_USER_ID);
-    }
-
-    private function findRole(string $id): array
+    private function findRecord(string $id): array
     {
         $roleId = filter_var($id, FILTER_VALIDATE_INT, self::ID_RANGE);
-        $role = $roleId === false ? null : model(RoleModel::class)->administrationRecord($roleId);
+        $role = $roleId === false ? null : model(RoleModel::class)->record($roleId);
         if ($role === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -354,16 +352,42 @@ class Roles extends BaseController
         return $role;
     }
 
-    private function denyUnlessAllowed(string $resource): ?ResponseInterface
+    private function denyUnlessAllowed(string $action): ?ResponseInterface
     {
         if (! is_int(session()->get(self::AUTH_USER_ID))) {
             return redirect()->route('sign-in');
         }
 
-        if (! $this->hasAdministratorResource($resource)) {
-            return $this->renderPage('gic/page', ['title' => lang('Gic.accessDenied')], 403);
-        }
+        return $this->allowed($action) ? null : $this->renderPage('gic/page', ['title' => lang('Gic.accessDenied')], 403);
+    }
 
-        return null;
+    private function allowed(string $action): bool
+    {
+        return $this->hasAdministratorResource(self::RESOURCE . '_' . $action);
+    }
+
+    private function url(string $action, int ...$arguments): string
+    {
+        return url_to(self::ROUTES . '-' . $action, ...$arguments);
+    }
+
+    private function backUrl(): string
+    {
+        return $this->allowed('LIST') ? $this->url('list') : url_to('content');
+    }
+
+    private function actorId(): int
+    {
+        return session()->get(self::AUTH_USER_ID);
+    }
+
+    private function notice(string $key, string $class): array
+    {
+        return ['class' => $class, 'message' => $this->text($key)];
+    }
+
+    private function text(string $key): string
+    {
+        return lang(self::LANGUAGE . '.' . $key);
     }
 }

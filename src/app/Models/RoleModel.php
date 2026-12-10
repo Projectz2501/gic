@@ -12,36 +12,111 @@ class RoleModel extends Model
 {
     use Datatables;
 
+    public const KEY = 'role_id';
+    public const FIELD = 'name';
+
     protected $table = 'role';
-    protected $primaryKey = 'role_id';
+    protected $primaryKey = self::KEY;
+    protected $returnType = 'array';
     protected $allowedFields = ['name', 'status_id', 'created_at', 'created_by', 'updated_at', 'updated_by'];
 
-    public function administrationPage(): array
+    public function listPage(): array
     {
-        $this->administrationQuery($this->builder());
+        $this->recordQuery($this->builder());
 
-        return $this->orderBy('role.name')->orderBy('role.role_id')->paginate(self::DATATABLE_PAGE_LENGTH);
+        return $this->orderBy('role.' . self::FIELD)->orderBy('role.' . self::KEY)->paginate(self::DATATABLE_PAGE_LENGTH);
     }
 
-    public function administrationDataTable(array $request): array
+    public function tableData(array $request): array
     {
         return $this->dataTablePage(
-            $this->administrationQuery($this->db->table($this->table)),
+            $this->recordQuery($this->db->table($this->table)),
             $request,
-            ['role.name', 'status.name'],
-            'role.role_id',
+            ['role.' . self::FIELD, 'status.name'],
+            'role.' . self::KEY,
         );
     }
 
-    public function administrationRecord(int $id): ?array
+    public function record(int $id): ?array
     {
-        return $this->administrationQuery($this->builder())
+        return $this->recordQuery($this->builder())
             ->select('creator.username AS created_by_name, editor.username AS updated_by_name')
             ->join('user AS creator', 'creator.user_id = role.created_by', 'left')
             ->join('user AS editor', 'editor.user_id = role.updated_by', 'left')
-            ->where('role.role_id', $id)
+            ->where('role.' . self::KEY, $id)
             ->get()
             ->getRowArray();
+    }
+
+    public function saveRecord(?int $id, int $actor, string $name, int $statusId, array $selected): ?string
+    {
+        $permission = $id === null ? 'ROLE_ADD' : 'ROLE_EDIT';
+
+        return $this->write($actor, $permission, function () use ($id, $actor, $name, $statusId, $selected): ?string {
+            $current = $id === null ? null : $this->record($id);
+            if ($id !== null && ($current === null || $current['status_code'] === ST_DELETED)) {
+                return 'noLongerEditable';
+            }
+            $administrator = (bool) ($current['is_administrator'] ?? false);
+            if ($administrator && ($name !== $current['name'] || $statusId !== (int) $current['status_id'])) {
+                return 'protectedRole';
+            }
+            if (! array_key_exists($statusId, $this->editableStatuses())) {
+                return 'invalidStatus';
+            }
+
+            $names = $this->builder()->where('name', $name);
+            if ($id !== null) {
+                $names->where(self::KEY . ' !=', $id);
+            }
+            if ($names->countAllResults() > 0) {
+                return 'nameTaken';
+            }
+
+            $oldGrants = $id === null ? [] : $this->grantedResourceIds($id);
+            $newGrants = $this->resolveGrants($selected, $oldGrants, $administrator);
+            if ($newGrants === null) {
+                return 'invalidResources';
+            }
+
+            $fields = ['name' => $name, 'status_id' => $statusId];
+            $timestamp = date('Y-m-d H:i:s');
+            if ($id === null) {
+                $inserted = $this->insert($fields + ['created_at' => $timestamp, 'created_by' => $actor]);
+                if ($inserted === false) {
+                    return 'saveFailed';
+                }
+                $id = (int) $inserted;
+            } elseif (! $this->update($id, $fields + ['updated_at' => $timestamp, 'updated_by' => $actor])) {
+                return 'saveFailed';
+            }
+
+            return $this->syncGrants($id, $oldGrants, $newGrants) ? null : 'saveFailed';
+        });
+    }
+
+    public function removeRecord(int $id, int $actor): ?string
+    {
+        return $this->write($actor, 'ROLE_DELETE', function () use ($id, $actor): ?string {
+            $role = $this->record($id);
+            if ($role === null || $role['status_code'] === ST_DELETED) {
+                return 'alreadyDeleted';
+            }
+            if ($role['is_administrator']) {
+                return 'protectedRole';
+            }
+
+            $status = $this->db->table('status')->where('code', ST_DELETED)->limit(2)->get()->getResultArray();
+            if (count($status) !== 1) {
+                return 'deleteFailed';
+            }
+
+            return $this->update($id, [
+                'status_id'  => (int) $status[0]['status_id'],
+                'updated_at' => date('Y-m-d H:i:s'),
+                'updated_by' => $actor,
+            ]) ? null : 'deleteFailed';
+        });
     }
 
     public function editableStatuses(): array
@@ -79,78 +154,7 @@ class RoleModel extends Model
         return array_map('intval', array_column($grants, 'resource_id'));
     }
 
-    public function saveRole(?int $id, int $actor, string $name, int $statusId, array $selected): ?string
-    {
-        $permission = $id === null ? 'ROLE_ADD' : 'ROLE_EDIT';
-
-        return $this->write($actor, $permission, function () use ($id, $actor, $name, $statusId, $selected): ?string {
-            $current = $id === null ? null : $this->administrationRecord($id);
-            if ($id !== null && ($current === null || $current['status_code'] === ST_DELETED)) {
-                return 'noLongerEditable';
-            }
-            $administrator = (bool) ($current['is_administrator'] ?? false);
-            if ($administrator && ($name !== $current['name'] || $statusId !== (int) $current['status_id'])) {
-                return 'protectedRole';
-            }
-            if (! array_key_exists($statusId, $this->editableStatuses())) {
-                return 'invalidStatus';
-            }
-
-            $names = $this->builder()->where('name', $name);
-            if ($id !== null) {
-                $names->where('role_id !=', $id);
-            }
-            if ($names->countAllResults() > 0) {
-                return 'nameTaken';
-            }
-
-            $oldGrants = $id === null ? [] : $this->grantedResourceIds($id);
-            $newGrants = $this->resolveGrants($selected, $oldGrants, $administrator);
-            if ($newGrants === null) {
-                return 'invalidResources';
-            }
-
-            $fields = ['name' => $name, 'status_id' => $statusId];
-            $timestamp = date('Y-m-d H:i:s');
-            if ($id === null) {
-                $inserted = $this->insert($fields + ['created_at' => $timestamp, 'created_by' => $actor]);
-                if ($inserted === false) {
-                    return 'saveFailed';
-                }
-                $id = (int) $inserted;
-            } elseif (! $this->update($id, $fields + ['updated_at' => $timestamp, 'updated_by' => $actor])) {
-                return 'saveFailed';
-            }
-
-            return $this->syncGrants($id, $oldGrants, $newGrants) ? null : 'saveFailed';
-        });
-    }
-
-    public function markDeleted(int $id, int $actor): ?string
-    {
-        return $this->write($actor, 'ROLE_DELETE', function () use ($id, $actor): ?string {
-            $role = $this->administrationRecord($id);
-            if ($role === null || $role['status_code'] === ST_DELETED) {
-                return 'alreadyDeleted';
-            }
-            if ($role['is_administrator']) {
-                return 'protectedRole';
-            }
-
-            $status = $this->db->table('status')->where('code', ST_DELETED)->limit(2)->get()->getResultArray();
-            if (count($status) !== 1) {
-                return 'deleteFailed';
-            }
-
-            return $this->update($id, [
-                'status_id'  => (int) $status[0]['status_id'],
-                'updated_at' => date('Y-m-d H:i:s'),
-                'updated_by' => $actor,
-            ]) ? null : 'deleteFailed';
-        });
-    }
-
-    private function administrationQuery(BaseBuilder $query): BaseBuilder
+    private function recordQuery(BaseBuilder $query): BaseBuilder
     {
         $administrator = $this->db->escape(Administration::ROLE_NAME);
 

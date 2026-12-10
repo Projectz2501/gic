@@ -16,8 +16,8 @@ Run the following workflow in a single request. A schema-only request ends with 
 
 ## Expected files
 
-For a table `port_note_type` in an application with the naming seen in the supplied examples, the controller is `app/Controllers/Port_note_type.php`, the model is `app/Models/PortNoteType.php`, and the view directory is `app/Views/port_note_type/`. Generate `list.php`, `frmadd.php`, `frmedit.php` and `frmview.php`. Some modules name the list view `index.php`. Match the reference and render that exact filename. Merge the module's routes, validation groups, resource definitions and language keys. Reuse an existing shared form partial when available.
+For a table `port_note_type` in an application with the naming seen in the supplied examples, the controller is `app/Controllers/Port_note_type.php`, the model is `app/Models/PortNoteType.php`, and the view directory is `app/Views/port_note_type/`. Generate `list.php`, `frmadd.php`, `frmedit.php` and `frmview.php`. Some modules name the list view `index.php`. Match the reference and render that exact filename. Merge the module's routes, validation groups, resource definitions and language keys.
 
-The `add()` GET branch must render `frmadd.php` and the `edit()` GET branch must render `frmedit.php` in the module's view directory. Both views can include the same field partial.
+The `add()` GET branch must render `frmadd.php` and the `edit()` GET branch must render `frmedit.php` in the module's view directory. Keep each form's fields, validation errors and buttons in its own view. Keep the detail card and list table in their corresponding views. Extend `gic/layout` for the application shell.
 
 When a local MCP guide provider is configured, its `get_crud_guide` tool can supply the rules by section and `get_crud_example` can supply the Default model, controller, or a specific view. If an independent schema provider is configured, use its advertised read-only metadata capability only for an unresolved fact. Pasted DDL and attached images can drive the complete workflow directly.

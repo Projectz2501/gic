@@ -23,7 +23,7 @@ SECTIONS = {
     "review": SKILLS / "ci4-crud-review" / "SKILL.md",
 }
 Section = Literal["agent", "schema", "generate", "basic_crud", "backend", "interface", "review"]
-ExamplePart = Literal["model", "controller", "frmadd", "frmedit", "frmview", "list", "form_fields"]
+ExamplePart = Literal["model", "controller", "frmadd", "frmedit", "frmview", "list"]
 EXAMPLE_FILES = {
     "model": DEFAULT_CRUD / "DefaultModel.php",
     "controller": DEFAULT_CRUD / "DefaultController.php",
@@ -31,7 +31,6 @@ EXAMPLE_FILES = {
     "frmedit": DEFAULT_CRUD / "views" / "frmedit.php",
     "frmview": DEFAULT_CRUD / "views" / "frmview.php",
     "list": DEFAULT_CRUD / "views" / "list.php",
-    "form_fields": DEFAULT_CRUD / "views" / "_form_fields.php",
 }
 server = FastMCP("ci4-crud", instructions="Project-specific CRUD guidance for CodeIgniter 4.7.5.")
 

@@ -11,6 +11,21 @@ use Config\User;
 
 class Users extends BaseController
 {
+    private const RESOURCE = 'USER';
+    private const ROUTES = 'users';
+    private const VIEWS = 'users';
+    private const LANGUAGE = 'Users';
+    private const ADD_VALIDATION = 'usersAdd';
+    private const EDIT_VALIDATION = 'usersEdit';
+    private const ID_RANGE = ['options' => ['min_range' => 1, 'max_range' => 4294967295]];
+    private const LIST_COLUMNS = [
+        UserModel::FIELD => 'Gic.username',
+        'name'           => 'Users.name',
+        'email'          => 'Users.email',
+        'role_name'      => 'Users.role',
+        'status_name'    => 'Users.status',
+    ];
+
     private const FORM_LIMITS = [
         'username'  => 45,
         'name'      => 100,
@@ -21,120 +36,110 @@ class Users extends BaseController
 
     public function index(): ResponseInterface
     {
-        return $this->denyUnlessAllowed('USER_LIST') ?? redirect()->route('users-list');
+        return $this->denyUnlessAllowed('LIST') ?? redirect()->to($this->url('list'));
     }
 
     public function list(): ResponseInterface
     {
-        if (($denial = $this->denyUnlessAllowed('USER_LIST')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('LIST')) !== null) {
             return $denial;
         }
 
         $model = model(UserModel::class);
-        $users = $this->listRows($model->administrationPage());
+        $users = $this->listRows($model->listPage());
         $pager = $model->pager;
 
-        return $this->renderPage('users/list', [
-            'title'            => lang('Users.title'),
+        return $this->renderPage(self::VIEWS . '/list', [
+            'title'            => $this->text('title'),
             'rows'             => $users,
-            'listColumns'      => [
-                'username' => lang('Gic.username'),
-                'name' => lang('Users.name'),
-                'email' => lang('Users.email'),
-                'role_name' => lang('Users.role'),
-                'status_name' => lang('Users.status'),
-            ],
-            'recordLinkColumn' => 'username',
-            'addUrl'           => $this->hasAdministratorResource('USER_ADD') ? url_to('users-add') : null,
-            'addLabel'         => lang('Users.add'),
-            'showActions'      => $this->hasAdministratorResource('USER_EDIT') || $this->hasAdministratorResource('USER_DELETE'),
-            'emptyMessage'     => lang('Users.empty'),
+            'listColumns'      => array_map('lang', self::LIST_COLUMNS),
+            'recordLinkColumn' => UserModel::FIELD,
+            'addUrl'           => $this->allowed('ADD') ? $this->url('add') : null,
+            'addLabel'         => $this->text('add'),
+            'showActions'      => $this->allowed('EDIT') || $this->allowed('DELETE'),
+            'emptyMessage'     => $this->text('empty'),
             'pagination'      => $pager->links(),
-            'dataTableUrl'     => url_to('users-data'),
+            'dataTableUrl'     => $this->url('data'),
             'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
         ]);
     }
 
     public function ajax_list(): ResponseInterface
     {
-        if (! $this->hasAdministratorResource('USER_LIST')) {
+        if (! $this->allowed('LIST')) {
             $status = is_int(session()->get(self::AUTH_USER_ID)) ? 403 : 401;
 
             return $this->response->noCache()->setStatusCode($status)->setJSON(['error' => lang('Gic.accessDenied')]);
         }
 
-        $table = model(UserModel::class)->administrationDataTable($this->request->getGet());
-        $table['data'] = array_map(static fn (array $user): array => [
-            'username'    => $user['username'],
-            'name'        => $user['name'],
-            'email'       => $user['email'],
-            'role_name'   => $user['role_name'],
-            'status_name' => $user['status_name'],
-            'viewUrl'     => $user['viewUrl'],
-            'actions'     => view('gic/crud/actions', $user['actions']),
+        $table = model(UserModel::class)->tableData($this->request->getGet());
+        $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
+            'viewUrl' => $row['viewUrl'],
+            'actions' => view('gic/crud/actions', $row['actions']),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
     }
 
-    public function view(string $id): ResponseInterface
+    public function add(): ResponseInterface
     {
-        if (($denial = $this->denyUnlessAllowed('USER_VIEW')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('ADD')) !== null) {
             return $denial;
         }
 
-        $user = $this->findUser($id);
+        $formUrl = $this->url('add');
+        if ($this->request->getMethod() === 'POST') {
+            return $this->save($formUrl, null);
+        } else {
+            return $this->form('frmadd', $formUrl, null);
+        }
+    }
 
-        return $this->renderPage('users/frmview', [
-            'title'         => lang('Users.view'),
+    public function view(string $id): ResponseInterface
+    {
+        if (($denial = $this->denyUnlessAllowed('VIEW')) !== null) {
+            return $denial;
+        }
+
+        $user = $this->findRecord($id);
+
+        return $this->renderPage(self::VIEWS . '/frmview', [
+            'title'         => $this->text('view'),
             'titleInCard'   => true,
             'detailFields'  => array_filter([
-                lang('Gic.username') => $user['username'],
-                lang('Users.name') => $user['name'],
-                lang('Users.email') => $user['email'],
-                lang('Users.role') => $user['role_name'],
-                lang('Users.status') => $user['status_name'],
+                lang('Gic.username') => $user[UserModel::FIELD],
+                $this->text('name') => $user['name'],
+                $this->text('email') => $user['email'],
+                $this->text('role') => $user['role_name'],
+                $this->text('status') => $user['status_name'],
                 lang('Gic.created') => $user['created_at'],
                 lang('Gic.createdBy') => $user['created_by_name'],
                 lang('Gic.updated') => $user['updated_at'],
                 lang('Gic.updatedBy') => $user['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
-            'detailActions' => $this->writeActions($user),
-            'backUrl'       => url_to($this->backRoute()),
-            'backLabel'     => lang('Users.back'),
+            'detailActions' => $this->actions($user),
+            'backUrl'       => $this->backUrl(),
+            'backLabel'     => $this->text('back'),
         ]);
-    }
-
-    public function add(): ResponseInterface
-    {
-        if (($denial = $this->denyUnlessAllowed('USER_ADD')) !== null) {
-            return $denial;
-        }
-
-        $formUrl = url_to('users-add');
-        if ($this->request->getMethod() === 'POST') {
-            return $this->saveUser($formUrl, null);
-        } else {
-            return $this->renderUserForm($formUrl, null);
-        }
     }
 
     public function edit(string $id): ResponseInterface
     {
-        if (($denial = $this->denyUnlessAllowed('USER_EDIT')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('EDIT')) !== null) {
             return $denial;
         }
 
-        $user = $this->findUser($id);
+        $user = $this->findRecord($id);
         if ($user['status_code'] === ST_DELETED) {
-            return $this->renderPage('gic/page', ['title' => lang('Users.noLongerEditable')], 409);
+            return $this->renderPage('gic/page', ['title' => $this->text('noLongerEditable')], 409);
         }
 
-        $formUrl = url_to('users-edit', $user['user_id']);
+        $userId = (int) $user[UserModel::KEY];
+        $formUrl = $this->url('edit', $userId);
         if ($this->request->getMethod() === 'POST') {
-            return $this->saveUser($formUrl, (int) $user['user_id']);
+            return $this->save($formUrl, $userId);
         } else {
-            return $this->renderUserForm($formUrl, $user);
+            return $this->form('frmedit', $formUrl, $user);
         }
     }
 
@@ -144,22 +149,22 @@ class Users extends BaseController
             return $this->response->setStatusCode(405)->setHeader('Allow', 'POST');
         }
 
-        if (($denial = $this->denyUnlessAllowed('USER_DELETE')) !== null) {
+        if (($denial = $this->denyUnlessAllowed('DELETE')) !== null) {
             return $denial;
         }
 
-        $userId = (int) $this->findUser($id)['user_id'];
+        $userId = (int) $this->findRecord($id)[UserModel::KEY];
         try {
-            $error = model(UserModel::class)->markDeleted($userId, $this->actorId());
+            $error = model(UserModel::class)->removeRecord($userId, $this->actorId());
         } catch (DatabaseException $exception) {
             log_message('error', 'Could not change user {id} to DELETED.', ['id' => $userId]);
             $error = 'deleteFailed';
         }
 
         if ($error !== null) {
-            $destination = $this->hasAdministratorResource('USER_VIEW')
-                ? url_to('users-view', $userId)
-                : url_to($this->backRoute());
+            $destination = $this->allowed('VIEW')
+                ? $this->url('view', $userId)
+                : $this->backUrl();
 
             return redirect()->to($destination, 303)
                 ->with('message', $this->notice($error, 'alert-danger'))
@@ -169,7 +174,7 @@ class Users extends BaseController
         return $this->afterWrite('deleted', $userId);
     }
 
-    private function saveUser(string $formUrl, ?int $userId): RedirectResponse
+    private function save(string $formUrl, ?int $userId): RedirectResponse
     {
         $password = $this->takePostedPassword() ?? '';
         $values = [];
@@ -177,20 +182,20 @@ class Users extends BaseController
         foreach (array_keys(self::FORM_LIMITS) as $field) {
             $value = $this->request->getPost($field) ?? '';
             if (! is_string($value)) {
-                $errors[$field] = lang('Users.invalidInput');
+                $errors[$field] = $this->text('invalidInput');
                 $value = '';
             }
             $values[$field] = trim($value);
         }
 
         if (! is_string($password)) {
-            $errors['password'] = lang('Users.invalidInput');
+            $errors['password'] = $this->text('invalidInput');
             $password = '';
         } elseif ($password !== '' && trim($password) === '') {
-            $errors['password'] = lang('Users.invalidPassword');
+            $errors['password'] = $this->text('invalidPassword');
         }
 
-        $group = $userId === null ? 'usersAdd' : 'usersEdit';
+        $group = $userId === null ? self::ADD_VALIDATION : self::EDIT_VALIDATION;
         if (! $this->validateData($values + ['password' => $password], $group)) {
             $errors += $this->validator->getErrors();
         }
@@ -206,7 +211,7 @@ class Users extends BaseController
         }
 
         try {
-            $error = model(UserModel::class)->saveManagedUser($userId, $this->actorId(), $fields);
+            $error = model(UserModel::class)->saveRecord($userId, $this->actorId(), $fields);
         } catch (DatabaseException $exception) {
             log_message('error', 'Could not save managed user record.');
             $error = 'saveFailed';
@@ -224,43 +229,11 @@ class Users extends BaseController
                 $formUrl,
                 $values,
                 $field === null ? $error : 'checkFields',
-                $field === null ? [] : [$field => lang('Users.' . $error)],
+                $field === null ? [] : [$field => $this->text($error)],
             );
         }
 
         return $this->afterWrite($userId === null ? 'createdUser' : 'updatedUser', $userId);
-    }
-
-    private function renderUserForm(string $formUrl, ?array $user): ResponseInterface
-    {
-        helper('form');
-        $errors = session()->getFlashdata('usersErrors') ?? validation_errors();
-        $model = model(UserModel::class);
-        $statuses = $model->editableStatuses();
-        $roles = $model->assignableRoles($user === null ? null : (int) $user['role_id']);
-        $defaults = $user ?? ['status_id' => array_key_first($statuses)];
-        $retained = session()->getFlashdata('usersFormValues') ?? [];
-        $values = [];
-        foreach (array_keys(self::FORM_LIMITS) as $field) {
-            $values[$field] = (string) ($retained[$field] ?? $defaults[$field] ?? '');
-        }
-
-        $view = $user === null ? 'users/frmadd' : 'users/frmedit';
-
-        return $this->renderPage($view, [
-            'title'            => lang($user === null ? 'Users.add' : 'Users.edit'),
-            'titleInCard'      => true,
-            'saveLabel'        => lang('Users.save'),
-            'formUrl'          => $formUrl,
-            'backUrl'          => url_to($this->backRoute()),
-            'form_values'      => $values,
-            'errors'           => $errors,
-            'roles'            => $roles,
-            'statuses'         => $statuses,
-            'passwordRequired' => $user === null,
-            'passwordMin'      => User::PASSWORD_MIN_LENGTH,
-            'passwordMax'      => User::PASSWORD_MAX_LENGTH,
-        ]);
     }
 
     private function formFailure(string $formUrl, array $values, string $message, array $errors): RedirectResponse
@@ -276,74 +249,88 @@ class Users extends BaseController
             ->withCookies();
     }
 
+    private function form(string $view, string $formUrl, ?array $user): ResponseInterface
+    {
+        helper('form');
+        $errors = session()->getFlashdata('usersErrors') ?? validation_errors();
+        $model = model(UserModel::class);
+        $statuses = $model->editableStatuses();
+        $roles = $model->assignableRoles($user === null ? null : (int) $user['role_id']);
+        $defaults = $user ?? ['status_id' => array_key_first($statuses)];
+        $retained = session()->getFlashdata('usersFormValues') ?? [];
+        $values = [];
+        foreach (array_keys(self::FORM_LIMITS) as $field) {
+            $values[$field] = (string) ($retained[$field] ?? $defaults[$field] ?? '');
+        }
+
+        return $this->renderPage(self::VIEWS . '/' . $view, [
+            'title'            => $this->text($user === null ? 'add' : 'edit'),
+            'titleInCard'      => true,
+            'saveLabel'        => $this->text('save'),
+            'formUrl'          => $formUrl,
+            'backUrl'          => $this->backUrl(),
+            'form_values'      => $values,
+            'errors'           => $errors,
+            'roles'            => $roles,
+            'statuses'         => $statuses,
+            'passwordMin'      => User::PASSWORD_MIN_LENGTH,
+            'passwordMax'      => User::PASSWORD_MAX_LENGTH,
+        ]);
+    }
+
     private function afterWrite(string $message, ?int $modifiedUserId): RedirectResponse
     {
-        $route = $this->backRoute();
+        $backUrl = $this->backUrl();
         $actorId = $this->actorId();
         if ($modifiedUserId === $actorId) {
             $model = model(UserModel::class);
-            $user = $model->administrationRecord($actorId);
+            $user = $model->record($actorId);
             if ($user === null || $user['status_code'] !== ST_ACTIVE) {
                 session()->remove(self::AUTH_USER_ID);
                 session()->regenerate(true);
             }
-            $route = in_array('USER_LIST', $model->administratorResources($actorId), true) ? 'users-list' : 'content';
+            // The account may have lost list access during this write.
+            $backUrl = in_array(self::RESOURCE . '_LIST', $model->administratorResources($actorId), true)
+                ? $this->url('list')
+                : url_to('content');
         }
 
-        return redirect()->route($route, [], 303)
+        return redirect()->to($backUrl, 303)
             ->with('message', $this->notice($message, 'alert-success'))
             ->withCookies();
     }
 
-    private function writeActions(array $user): array
-    {
-        $editable = $user['status_code'] !== ST_DELETED;
-
-        return [
-            'editLabel'   => lang('Users.edit'),
-            'deleteLabel' => lang('Users.delete'),
-            'editUrl'   => $editable && $this->hasAdministratorResource('USER_EDIT')
-                ? url_to('users-edit', $user['user_id']) : null,
-            'deleteUrl' => $editable && $this->hasAdministratorResource('USER_DELETE')
-                ? url_to('users-delete', $user['user_id']) : null,
-        ];
-    }
-
     private function listRows(array $users): array
     {
-        $canView = $this->hasAdministratorResource('USER_VIEW');
+        $canView = $this->allowed('VIEW');
         foreach ($users as &$user) {
-            $user['viewUrl'] = $canView ? url_to('users-view', $user['user_id']) : null;
-            $user['actions'] = $this->writeActions($user);
+            $user['viewUrl'] = $canView ? $this->url('view', (int) $user[UserModel::KEY]) : null;
+            $user['actions'] = $this->actions($user);
         }
         unset($user);
 
         return $users;
     }
 
-    private function notice(string $key, string $class): array
+    private function actions(array $user): array
     {
-        return ['class' => $class, 'message' => lang('Users.' . $key)];
+        $userId = (int) $user[UserModel::KEY];
+        $editable = $user['status_code'] !== ST_DELETED;
+
+        return [
+            'editLabel'   => $this->text('edit'),
+            'deleteLabel' => $this->text('delete'),
+            'editUrl'     => $editable && $this->allowed('EDIT')
+                ? $this->url('edit', $userId) : null,
+            'deleteUrl'   => $editable && $this->allowed('DELETE')
+                ? $this->url('delete', $userId) : null,
+        ];
     }
 
-    private function backRoute(): string
+    private function findRecord(string $id): array
     {
-        return $this->hasAdministratorResource('USER_LIST') ? 'users-list' : 'content';
-    }
-
-    private function actorId(): int
-    {
-        return session()->get(self::AUTH_USER_ID);
-    }
-
-    private function findUser(string $id): array
-    {
-        $userId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 4294967295]]);
-        if ($userId === false) {
-            throw PageNotFoundException::forPageNotFound();
-        }
-
-        $user = model(UserModel::class)->administrationRecord($userId);
+        $userId = filter_var($id, FILTER_VALIDATE_INT, self::ID_RANGE);
+        $user = $userId === false ? null : model(UserModel::class)->record($userId);
         if ($user === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -351,16 +338,42 @@ class Users extends BaseController
         return $user;
     }
 
-    private function denyUnlessAllowed(string $resource): ?ResponseInterface
+    private function denyUnlessAllowed(string $action): ?ResponseInterface
     {
         if (! is_int(session()->get(self::AUTH_USER_ID))) {
             return redirect()->route('sign-in');
         }
 
-        if (! $this->hasAdministratorResource($resource)) {
-            return $this->renderPage('gic/page', ['title' => lang('Gic.accessDenied')], 403);
-        }
+        return $this->allowed($action) ? null : $this->renderPage('gic/page', ['title' => lang('Gic.accessDenied')], 403);
+    }
 
-        return null;
+    private function allowed(string $action): bool
+    {
+        return $this->hasAdministratorResource(self::RESOURCE . '_' . $action);
+    }
+
+    private function url(string $action, int ...$arguments): string
+    {
+        return url_to(self::ROUTES . '-' . $action, ...$arguments);
+    }
+
+    private function backUrl(): string
+    {
+        return $this->allowed('LIST') ? $this->url('list') : url_to('content');
+    }
+
+    private function actorId(): int
+    {
+        return session()->get(self::AUTH_USER_ID);
+    }
+
+    private function notice(string $key, string $class): array
+    {
+        return ['class' => $class, 'message' => $this->text($key)];
+    }
+
+    private function text(string $key): string
+    {
+        return lang(self::LANGUAGE . '.' . $key);
     }
 }
