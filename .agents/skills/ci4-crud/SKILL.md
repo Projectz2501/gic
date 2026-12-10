@@ -18,6 +18,6 @@ Run the following workflow in a single request. A schema-only request ends with 
 
 For a table `port_note_type` in an application with the naming seen in the supplied examples, the controller is `app/Controllers/Port_note_type.php`, the model is `app/Models/PortNoteType.php`, and the view directory is `app/Views/port_note_type/`. Generate `list.php`, `frmadd.php`, `frmedit.php` and `frmview.php`. Some modules name the list view `index.php`. Match the reference and render that exact filename. Merge the module's routes, validation groups, resource definitions and language keys. Reuse an existing shared form partial when available.
 
-The `add()` GET branch must render `frmadd.php` in the module's view directory. Keep that filename when add and edit use a shared field partial.
+The `add()` GET branch must render `frmadd.php` and the `edit()` GET branch must render `frmedit.php` in the module's view directory. Both views can include the same field partial.
 
 When a local MCP guide provider is configured, its `get_crud_guide` tool can supply the same rules by section. If an independent schema provider is configured, use its advertised read-only metadata capability only for an unresolved fact. Pasted DDL and attached images can drive the complete workflow directly.
