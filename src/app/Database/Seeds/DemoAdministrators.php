@@ -4,6 +4,7 @@ namespace App\Database\Seeds;
 
 use CodeIgniter\CLI\CLI;
 use CodeIgniter\Database\Seeder;
+use Config\User;
 use RuntimeException;
 use Throwable;
 
@@ -58,13 +59,13 @@ class DemoAdministrators extends Seeder
     private function createAccounts(array $passwords): void
     {
         $now = date('Y-m-d H:i:s');
-        $statuses = $this->db->table('status')->where('code', 'ACTIVE')->limit(2)->get()->getResultArray();
+        $statuses = $this->db->table('status')->where('code', ST_ACTIVE)->limit(2)->get()->getResultArray();
         if (count($statuses) > 1) {
             throw new RuntimeException('More than one ACTIVE status exists.');
         }
         $statusId = isset($statuses[0])
             ? (int) $statuses[0]['status_id']
-            : $this->insert('status', ['code' => 'ACTIVE', 'name' => 'Active', 'created_at' => $now]);
+            : $this->insert('status', ['code' => ST_ACTIVE, 'name' => 'Active', 'created_at' => $now]);
 
         // The user table is empty. The first demo account owns the initial audit records.
         $creatorId = 1;
@@ -89,14 +90,14 @@ class DemoAdministrators extends Seeder
             'username' => 'demo-admin',
             'name'     => 'Demo Administrator',
             'email'    => 'demo-admin@example.test',
-            'password' => password_hash($passwords['demo-admin'], PASSWORD_DEFAULT),
+            'password' => password_hash($passwords['demo-admin'], User::PASSWORD_ALGORITHM),
             'role_id'  => $roleId,
         ] + $audit);
         $this->insert('user', [
             'username' => 'demo-admin-2',
             'name'     => 'Demo Administrator 2',
             'email'    => 'demo-admin-2@example.test',
-            'password' => password_hash($passwords['demo-admin-2'], PASSWORD_DEFAULT),
+            'password' => password_hash($passwords['demo-admin-2'], User::PASSWORD_ALGORITHM),
             'role_id'  => $roleId,
         ] + $audit);
 

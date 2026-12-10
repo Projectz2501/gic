@@ -17,10 +17,7 @@ class Auth extends BaseController
 
         if ($this->request->getMethod() === 'POST') {
             $username = $this->request->getPost('username');
-            $password = $this->request->getPost('password');
-            // The development toolbar can inspect remaining POST fields.
-            $post = service('superglobals')->unsetPost('password')->getPostArray();
-            $this->request->setGlobal('post', $post);
+            $password = $this->takePostedPassword();
             $username = is_string($username) ? trim($username) : '';
             $password = is_string($password) ? $password : '';
 

@@ -42,6 +42,10 @@ defined('MONTH')  || define('MONTH', 2_592_000);
 defined('YEAR')   || define('YEAR', 31_536_000);
 defined('DECADE') || define('DECADE', 315_360_000);
 
+defined('ST_ACTIVE')   || define('ST_ACTIVE', 'ACTIVE');
+defined('ST_INACTIVE') || define('ST_INACTIVE', 'INACTIVE');
+defined('ST_DELETED')  || define('ST_DELETED', 'DELETED');
+
 /*
  | --------------------------------------------------------------------------
  | Exit Status Codes

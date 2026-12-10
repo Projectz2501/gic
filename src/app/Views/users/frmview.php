@@ -19,5 +19,8 @@
         <dd class="col-sm-8"><?= esc($user['updated_at']) ?></dd>
     <?php endif ?>
 </dl>
-<a class="btn btn-outline-secondary" href="<?= esc($listUrl, 'attr') ?>"><?= esc(lang('Users.back')) ?></a>
+<div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Users.back')) ?></a>
+    <?= view('users/actions', ['editUrl' => $user['editUrl'], 'deleteUrl' => $user['deleteUrl']]) ?>
+</div>
 <?= $this->endSection() ?>

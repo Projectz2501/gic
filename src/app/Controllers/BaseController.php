@@ -64,6 +64,7 @@ abstract class BaseController extends Controller
             'showSignOut'   => $showSignOut,
             'sessionAction' => url_to($showSignOut ? 'sign-out' : 'sign-in'),
             'usersUrl'      => $this->hasAdministratorResource('USER_LIST') ? url_to('users-list') : null,
+            'message'       => session()->getFlashdata('message'),
         ];
 
         return $this->response->noCache()->setStatusCode($status)->setBody(view($view, $data));
@@ -79,5 +80,15 @@ abstract class BaseController extends Controller
         }
 
         return in_array($resource, $this->administratorResources, true);
+    }
+
+    protected function takePostedPassword(): mixed
+    {
+        $password = $this->request->getPost('password');
+        // The development toolbar can inspect remaining POST fields.
+        $post = service('superglobals')->unsetPost('password')->getPostArray();
+        $this->request->setGlobal('post', $post);
+
+        return $password;
     }
 }

@@ -11,6 +11,9 @@ class UserAdministration extends Seeder
     private const RESOURCES = [
         'USER_LIST' => 'List users',
         'USER_VIEW' => 'View users',
+        'USER_ADD'  => 'Add users',
+        'USER_EDIT' => 'Edit users',
+        'USER_DEL'  => 'Delete users',
     ];
 
     public function run(): void
@@ -42,7 +45,7 @@ class UserAdministration extends Seeder
 
     private function grantResources(): void
     {
-        $status = $this->oneRecord('status', ['code' => 'ACTIVE']);
+        $status = $this->oneRecord('status', ['code' => ST_ACTIVE]);
         $role = $this->oneRecord('role', ['name' => 'ADMINISTRATOR', 'status_id' => $status['status_id']]);
         $actor = $this->db->table('user')
             ->select('user_id')

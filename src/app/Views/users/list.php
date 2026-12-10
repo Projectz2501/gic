@@ -1,6 +1,9 @@
 <?= $this->extend('gic/layout') ?>
 
 <?= $this->section('content') ?>
+<?php if ($addUrl !== null) : ?>
+    <a class="btn btn-primary mb-3" href="<?= esc($addUrl, 'attr') ?>"><?= esc(lang('Users.add')) ?></a>
+<?php endif ?>
 <?php if ($users === []) : ?>
     <p><?= esc(lang('Users.empty')) ?></p>
 <?php else : ?>
@@ -13,6 +16,9 @@
                     <th scope="col"><?= esc(lang('Users.email')) ?></th>
                     <th scope="col"><?= esc(lang('Users.role')) ?></th>
                     <th scope="col"><?= esc(lang('Users.status')) ?></th>
+                    <?php if ($showActions) : ?>
+                        <th scope="col"><?= esc(lang('Users.actions')) ?></th>
+                    <?php endif ?>
                 </tr>
             </thead>
             <tbody>
@@ -29,6 +35,9 @@
                         <td><?= esc($user['email']) ?></td>
                         <td><?= esc($user['role_name']) ?></td>
                         <td><?= esc($user['status_name']) ?></td>
+                        <?php if ($showActions) : ?>
+                            <td><?= view('users/actions', ['editUrl' => $user['editUrl'], 'deleteUrl' => $user['deleteUrl']]) ?></td>
+                        <?php endif ?>
                     </tr>
                 <?php endforeach ?>
             </tbody>
