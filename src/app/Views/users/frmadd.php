@@ -41,7 +41,8 @@
         <div class="row mb-3">
             <label class="col-md-4 col-xl-3 col-form-label" for="user-role"><?= esc(lang('Users.role')) ?></label>
             <div class="col-md-8 col-xl-6">
-                <select id="user-role" name="role_id" class="form-select<?= isset($errors['role_id']) ? ' is-invalid' : '' ?>" required>
+                <select id="user-role" name="role_id" class="form-select<?= isset($errors['role_id']) ? ' is-invalid' : '' ?>"
+                        required <?= $this->select2(lang('Users.chooseRole')) ?>>
                     <option value=""><?= esc(lang('Users.chooseRole')) ?></option>
                     <?php foreach ($roles as $id => $label) : ?>
                         <option value="<?= esc((string) $id, 'attr') ?>"<?= $form_values['role_id'] === (string) $id ? ' selected' : '' ?>><?= esc($label) ?></option>

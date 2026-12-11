@@ -168,6 +168,16 @@ class UserModel extends Model
             ->getRowArray() !== null;
     }
 
+    public function grantedResources(int $userId): array
+    {
+        $resources = $this->activeResourceQuery($userId)
+            ->select('resource.code')
+            ->get()
+            ->getResultArray();
+
+        return array_column($resources, 'code');
+    }
+
     public function administratorResources(int $userId): array
     {
         $resources = $this->activeResourceQuery($userId)

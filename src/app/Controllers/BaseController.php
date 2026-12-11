@@ -28,6 +28,7 @@ abstract class BaseController extends Controller
     protected $helpers = ['url'];
 
     private ?array $administratorResources = null;
+    private ?array $grantedResources = null;
 
     /**
      * Be sure to declare properties for any property fetch you initialized.
@@ -65,6 +66,9 @@ abstract class BaseController extends Controller
             'sessionAction' => url_to($showSignOut ? 'sign-out' : 'sign-in'),
             'usersUrl'      => $this->hasAdministratorResource('USER_LIST') ? url_to('users-list') : null,
             'rolesUrl'      => $this->hasAdministratorResource('ROLE_LIST') ? url_to('roles-list') : null,
+            'contentListUrl'  => $this->hasGrantedResource('CONTENT_LIST') ? url_to('content-list') : null,
+            'masterdataLinks' => $this->masterdataLinks(),
+            'masterdataOpen'  => str_starts_with($view, 'masterdata/'),
             'message'       => session()->getFlashdata('message'),
             'titleInCard'   => false,
         ];
@@ -88,6 +92,31 @@ abstract class BaseController extends Controller
         }
 
         return in_array($resource, $this->administratorResources, true);
+    }
+
+    protected function hasGrantedResource(string $resource): bool
+    {
+        if ($this->grantedResources === null) {
+            $userId = session()->get(self::AUTH_USER_ID);
+            $this->grantedResources = is_int($userId)
+                ? model(UserModel::class)->grantedResources($userId)
+                : [];
+        }
+
+        return in_array($resource, $this->grantedResources, true);
+    }
+
+    private function masterdataLinks(): array
+    {
+        $links = [];
+        if ($this->hasGrantedResource('MASTERDATA_CONTENT_TYPE_LIST')) {
+            $links[] = ['url' => url_to('masterdata-content-type-list'), 'label' => lang('ContentType.title')];
+        }
+        if ($this->hasGrantedResource('MASTERDATA_REPORT_TYPE_LIST')) {
+            $links[] = ['url' => url_to('masterdata-report-type-list'), 'label' => lang('ReportType.title')];
+        }
+
+        return $links;
     }
 
     protected function takePostedPassword(): mixed

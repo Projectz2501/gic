@@ -26,4 +26,47 @@ $routes->get('roles/view/(:num)', 'Roles::view/$1', ['as' => 'roles-view']);
 $routes->get('roles/edit/(:num)', 'Roles::edit/$1', ['as' => 'roles-edit']);
 $routes->post('roles/edit/(:num)', 'Roles::edit/$1', ['filter' => 'csrf']);
 $routes->post('roles/delete/(:num)', 'Roles::delete/$1', ['as' => 'roles-delete', 'filter' => 'csrf']);
+$routes->get('masterdata/content_type', 'Masterdata\\ContentType::index');
+$routes->get('masterdata/content_type/list', 'Masterdata\\ContentType::list', ['as' => 'masterdata-content-type-list']);
+$routes->get('masterdata/content_type/ajax_list', 'Masterdata\\ContentType::ajax_list', ['as' => 'masterdata-content-type-data']);
+$routes->get('masterdata/content_type/add', 'Masterdata\\ContentType::add', ['as' => 'masterdata-content-type-add']);
+$routes->post('masterdata/content_type/add', 'Masterdata\\ContentType::add', ['filter' => 'csrf']);
+$routes->get('masterdata/content_type/view/(:num)', 'Masterdata\\ContentType::view/$1', ['as' => 'masterdata-content-type-view']);
+$routes->get('masterdata/content_type/edit/(:num)', 'Masterdata\\ContentType::edit/$1', ['as' => 'masterdata-content-type-edit']);
+$routes->post('masterdata/content_type/edit/(:num)', 'Masterdata\\ContentType::edit/$1', ['filter' => 'csrf']);
+$routes->post('masterdata/content_type/delete/(:num)', 'Masterdata\\ContentType::delete/$1', ['as' => 'masterdata-content-type-delete', 'filter' => 'csrf']);
+
+$routes->get('masterdata/report_type', 'Masterdata\\ReportType::index');
+$routes->get('masterdata/report_type/list', 'Masterdata\\ReportType::list', ['as' => 'masterdata-report-type-list']);
+$routes->get('masterdata/report_type/ajax_list', 'Masterdata\\ReportType::ajax_list', ['as' => 'masterdata-report-type-data']);
+$routes->get('masterdata/report_type/add', 'Masterdata\\ReportType::add', ['as' => 'masterdata-report-type-add']);
+$routes->post('masterdata/report_type/add', 'Masterdata\\ReportType::add', ['filter' => 'csrf']);
+$routes->get('masterdata/report_type/view/(:num)', 'Masterdata\\ReportType::view/$1', ['as' => 'masterdata-report-type-view']);
+$routes->get('masterdata/report_type/edit/(:num)', 'Masterdata\\ReportType::edit/$1', ['as' => 'masterdata-report-type-edit']);
+$routes->post('masterdata/report_type/edit/(:num)', 'Masterdata\\ReportType::edit/$1', ['filter' => 'csrf']);
+$routes->post('masterdata/report_type/delete/(:num)', 'Masterdata\\ReportType::delete/$1', ['as' => 'masterdata-report-type-delete', 'filter' => 'csrf']);
+
+
+$routes->get('content', 'Content::index');
+$routes->get('content/list', 'Content::list', ['as' => 'content-list']);
+$routes->get('content/ajax_list', 'Content::ajax_list', ['as' => 'content-data']);
+$routes->get('content/ajax_select_content_type', 'Content::ajax_select_content_type', ['as' => 'content-type-select']);
+$routes->get('content/edit/(:num)/ajax_select_content_type', 'Content::ajax_select_content_type/$1', ['as' => 'content-edit-type-select']);
+$routes->get('content/add', 'Content::add', ['as' => 'content-add']);
+$routes->post('content/add', 'Content::add', ['filter' => 'csrf']);
+$routes->get('content/view/(:num)', 'Content::view/$1', ['as' => 'content-view']);
+$routes->get('content/edit/(:num)', 'Content::edit/$1', ['as' => 'content-edit']);
+$routes->post('content/edit/(:num)', 'Content::edit/$1', ['filter' => 'csrf']);
+
+$routes->get('content/(:num)/versions', 'ContentVersion::index/$1');
+$routes->get('content/(:num)/versions/list', 'ContentVersion::list/$1', ['as' => 'content-version-list']);
+$routes->get('content/(:num)/versions/ajax_list', 'ContentVersion::ajax_list/$1', ['as' => 'content-version-data']);
+$routes->get('content/(:num)/versions/add', 'ContentVersion::add/$1', ['as' => 'content-version-add']);
+$routes->post('content/(:num)/versions/add', 'ContentVersion::add/$1', ['filter' => 'csrf']);
+$routes->get('content/(:num)/versions/view/(:num)', 'ContentVersion::view/$1/$2', ['as' => 'content-version-view']);
+$routes->get('content/(:num)/versions/download/(:num)', 'ContentVersion::download/$1/$2', ['as' => 'content-version-download']);
+$routes->match(['GET', 'HEAD'], 'content/(:num)/versions/media/(:num)', 'ContentVersion::media/$1/$2', ['as' => 'content-version-media']);
+$routes->get('content/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['as' => 'content-version-edit']);
+$routes->post('content/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['filter' => 'csrf']);
+
 $routes->get('health', 'Health::index');

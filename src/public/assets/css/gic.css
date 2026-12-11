@@ -56,6 +56,22 @@
     margin-top: 0.25rem;
 }
 
+summary.gic-menu-link {
+    display: list-item;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.gic-submenu {
+    margin-bottom: 0;
+    padding-inline-start: 0.85rem;
+    list-style: none;
+}
+
+.gic-submenu .gic-menu-link {
+    margin-top: 0.25rem;
+}
+
 .gic-session-action {
     display: block;
     box-sizing: border-box;
@@ -98,4 +114,9 @@
 
 .gic-sign-in {
     max-width: 24rem;
+}
+
+.gic-content-video {
+    max-height: 65vh;
+    background: #101725;
 }

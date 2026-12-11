@@ -1,0 +1,292 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Controllers\Traits\ContentActions;
+use App\Models\ContentModel;
+use App\Models\Masterdata\ContentTypeModel;
+use CodeIgniter\Database\Exceptions\DatabaseException;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\ContentPayload;
+
+class Content extends BaseController
+{
+    use ContentActions;
+
+    private const LIST_COLUMNS = [
+        ContentModel::FIELD => 'Content.name',
+        'type_name'         => 'Content.type',
+        'status_name'       => 'Content.status',
+    ];
+
+    public function index(): ResponseInterface
+    {
+        return $this->denyUnlessAllowed('CONTENT_LIST') ?? redirect()->route('content-list');
+    }
+
+    public function list(): ResponseInterface
+    {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_LIST')) !== null) {
+            return $denial;
+        }
+
+        $model = model(ContentModel::class);
+        $rows = $this->listRows($model->listPage($this->ownerId('CONTENT_LIST')));
+        $pager = $model->pager;
+
+        return $this->renderPage('content/list', [
+            'title'            => lang('Content.title'),
+            'rows'             => $rows,
+            'listColumns'      => array_map('lang', self::LIST_COLUMNS),
+            'recordLinkColumn' => ContentModel::FIELD,
+            'addUrl'           => $this->hasGrantedResource('CONTENT_ADD') ? url_to('content-add') : null,
+            'addLabel'         => lang('Content.add'),
+            'showActions'      => $this->hasGrantedResource('CONTENT_EDIT') || $this->hasGrantedResource('CONTENT_VERSION_LIST'),
+            'emptyMessage'     => lang('Content.empty'),
+            'pagination'       => $pager->links(),
+            'dataTableUrl'     => url_to('content-data'),
+            'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
+        ]);
+    }
+
+    public function ajax_list(): ResponseInterface
+    {
+        if (! $this->hasGrantedResource('CONTENT_LIST')) {
+            return $this->deniedJson();
+        }
+
+        $table = model(ContentModel::class)->tableData($this->request->getGet(), $this->ownerId('CONTENT_LIST'));
+        $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
+            'viewUrl' => $row['viewUrl'],
+            'actions' => view('gic/crud/actions', $row['actions']),
+        ], $this->listRows($table['data']));
+
+        return $this->response->noCache()->setJSON($table);
+    }
+
+    public function ajax_select_content_type(?string $id = null): ResponseInterface
+    {
+        $resource = $id === null ? 'CONTENT_ADD' : 'CONTENT_EDIT';
+        if (! $this->hasGrantedResource($resource)) {
+            return $this->deniedJson();
+        }
+        if ($id !== null) {
+            $this->findRecord($id, $resource);
+        }
+
+        $term = $this->request->getGet('term');
+        $term = is_string($term) ? mb_substr(trim($term), 0, 100) : '';
+        $page = filter_var($this->request->getGet('page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 10000]]);
+        $result = model(ContentTypeModel::class)->searchSelectableTypes($term, $page ?: 1);
+
+        return $this->response->noCache()->setJSON([
+            'results'    => array_map($this->typeOption(...), $result['rows']),
+            'pagination' => ['more' => $result['more']],
+        ]);
+    }
+
+    public function add(): ResponseInterface
+    {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_ADD')) !== null) {
+            return $denial;
+        }
+
+        $formUrl = url_to('content-add');
+        if ($this->request->getMethod() === 'POST') {
+            return $this->save($formUrl, null);
+        } else {
+            return $this->form('frmadd', $formUrl, null);
+        }
+    }
+
+    public function view(string $id): ResponseInterface
+    {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VIEW')) !== null) {
+            return $denial;
+        }
+
+        $record = $this->findRecord($id, 'CONTENT_VIEW');
+
+        return $this->renderPage('content/frmview', [
+            'title'         => lang('Content.view'),
+            'titleInCard'   => true,
+            'detailFields'  => array_filter([
+                lang('Content.name')   => $record['name'],
+                lang('Content.type')   => $record['type_name'],
+                lang('Content.status') => $record['status_name'],
+                lang('Gic.created')    => $record['created_at'],
+                lang('Gic.createdBy')  => $record['created_by_name'],
+                lang('Gic.updated')    => $record['updated_at'],
+                lang('Gic.updatedBy')  => $record['updated_by_name'],
+            ], static fn ($value): bool => $value !== null),
+            'detailActions' => $this->actions((int) $record[ContentModel::KEY]),
+            'backUrl'       => $this->backUrl(),
+            'backLabel'     => lang('Content.back'),
+        ]);
+    }
+
+    public function edit(string $id): ResponseInterface
+    {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_EDIT')) !== null) {
+            return $denial;
+        }
+
+        $record = $this->findRecord($id, 'CONTENT_EDIT');
+        $formUrl = url_to('content-edit', $record[ContentModel::KEY]);
+        if ($this->request->getMethod() === 'POST') {
+            return $this->save($formUrl, $record);
+        } else {
+            return $this->form('frmedit', $formUrl, $record);
+        }
+    }
+
+    private function save(string $formUrl, ?array $record): RedirectResponse
+    {
+        $values = [
+            'name'            => trim($this->postedText('name')),
+            'content_type_id' => $this->postedText('content_type_id'),
+            'text'            => $this->postedText('text'),
+        ];
+        if (! $this->validateData($values, 'contentForm')) {
+            return $this->formFailure($formUrl, $values);
+        }
+
+        $typeId = (int) $values['content_type_id'];
+        $typeChanged = $record === null || (int) $record['content_type_id'] !== $typeId;
+        $type = $typeChanged ? model(ContentTypeModel::class)->selectableType($typeId) : ['code' => $record['type_code']];
+        $typeCode = strtoupper($type['code'] ?? '');
+        if (! array_key_exists($typeCode, ContentPayload::FORMATS)) {
+            $this->validator->setError('content_type_id', lang('Content.invalidType'));
+
+            return $this->formFailure($formUrl, $values);
+        }
+
+        $payload = $this->preparePayload($typeCode, $values['text'], $typeChanged);
+        if ($this->validator->getErrors() !== []) {
+            return $this->formFailure($formUrl, $values);
+        }
+
+        $model = model(ContentModel::class);
+        $statusId = $model->workflowStatusId(ST_SUBMITTED);
+        if ($statusId === null) {
+            return $this->formFailure($formUrl, $values, 'statusUnavailable');
+        }
+
+        $fields = ['name' => $values['name'], 'content_type_id' => $typeId];
+        try {
+            $error = $record === null
+                ? $model->createWithVersion($fields + ['status_id' => $statusId], $payload, $typeCode, $this->actorId())
+                : $model->updateWithVersion((int) $record[ContentModel::KEY], $this->ownerId('CONTENT_EDIT'), $fields, $payload, $typeCode, $statusId, $this->actorId());
+        } catch (DatabaseException $exception) {
+            log_message('error', 'Could not save content and its version.');
+            $error = 'saveFailed';
+        }
+
+        if ($error !== null && $error !== 'unchanged') {
+            if ($error === 'invalidType') {
+                $this->validator->setError('content_type_id', lang('Content.invalidType'));
+            }
+
+            return $this->formFailure($formUrl, $values, $error);
+        }
+
+        return redirect()->to($this->backUrl(), 303)
+            ->with('message', $this->notice(
+                $error ?? ($record === null ? 'created' : 'updated'),
+                $error === null ? 'alert-success' : 'alert-info',
+            ))
+            ->withCookies();
+    }
+
+    private function form(string $view, string $formUrl, ?array $record): ResponseInterface
+    {
+        helper('form');
+        $errors = validation_errors();
+        $types = model(ContentTypeModel::class);
+        $selectedId = $this->oldText('content_type_id', (string) ($record['content_type_id'] ?? ''));
+        $choices = array_column($types->searchSelectableTypes('', 1)['rows'], null, ContentTypeModel::KEY);
+        if ($record !== null && ! isset($choices[$record['content_type_id']])) {
+            $choices[$record['content_type_id']] = [
+                ContentTypeModel::KEY => $record['content_type_id'],
+                'name'                => $record['type_name'],
+                'code'                => $record['type_code'],
+            ];
+        }
+        if (! isset($choices[$selectedId]) && ctype_digit($selectedId)) {
+            $selected = $types->selectableType((int) $selectedId);
+            if ($selected !== null) {
+                $choices[$selectedId] = $selected;
+            }
+        }
+
+        return $this->renderPage('content/' . $view, [
+            'title'             => lang($record === null ? 'Content.add' : 'Content.edit'),
+            'titleInCard'       => true,
+            'formUrl'           => $formUrl,
+            'backUrl'           => $this->backUrl(),
+            'saveLabel'         => lang('Content.save'),
+            'errors'            => $errors,
+            'form_values'       => [
+                'name'            => $this->oldText('name', $record['name'] ?? ''),
+                'content_type_id' => $selectedId,
+                'text'            => $this->oldText('text'),
+            ],
+            'originalTypeId'    => $record === null ? '' : (string) $record['content_type_id'],
+            'contentTypes'      => array_map($this->typeOption(...), $choices),
+            'contentTypeUrl'    => $record === null ? url_to('content-type-select') : url_to('content-edit-type-select', $record[ContentModel::KEY]),
+            'contentFormScript' => base_url('assets/js/content-form.js'),
+        ]);
+    }
+
+    private function typeOption(array $type): array
+    {
+        $code = strtoupper($type['code']);
+
+        return [
+            'id'     => (string) $type[ContentTypeModel::KEY],
+            'text'   => $type['name'],
+            'code'   => $code,
+            'accept' => implode(',', array_keys(ContentPayload::FORMATS[$code] ?? [])),
+        ];
+    }
+
+    private function listRows(array $rows): array
+    {
+        foreach ($rows as &$row) {
+            $id = (int) $row[ContentModel::KEY];
+            $row['viewUrl'] = $this->hasGrantedResource('CONTENT_VIEW') ? url_to('content-view', $id) : null;
+            $row['actions'] = $this->actions($id);
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    private function actions(int $id): array
+    {
+        return [
+            'relatedUrl'   => $this->hasGrantedResource('CONTENT_VERSION_LIST') ? url_to('content-version-list', $id) : null,
+            'relatedLabel' => lang('Content.versions'),
+            'editUrl'      => $this->hasGrantedResource('CONTENT_EDIT') ? url_to('content-edit', $id) : null,
+            'editLabel'    => lang('Content.edit'),
+            'deleteUrl'    => null,
+        ];
+    }
+
+    private function findRecord(string $id, string $resource): array
+    {
+        $record = model(ContentModel::class)->record($this->routeId($id), $this->ownerId($resource));
+        if ($record === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return $record;
+    }
+
+    private function backUrl(): string
+    {
+        return $this->hasGrantedResource('CONTENT_LIST') ? url_to('content-list') : url_to('content');
+    }
+}

@@ -211,7 +211,12 @@ This starter supplies Docker configuration and initialization tools. The first s
 
     The seeder prints generated passwords once and requires an empty user table. The `demo-admin` and `demo-admin-2` accounts have the `ADMINISTRATOR` role with the `DASHBOARD_VIEW` resource. The public page is `/`. Sign in from the sidebar to reach `/dashboard`.
 
-    The resource module migration registers User and Role administration grants when an active administrator exists. The demo seeder registers them on a fresh database. To reapply the grants, run `docker compose exec --user www-data app php spark db:seed UserAdministration`.
+    The demo seeder registers the User, Role, and Masterdata grants and inserts the initial content and report types on a fresh database. For an existing installation with an active administrator, run these seeders to register the grants and insert missing Masterdata values.
+
+     ```bash
+     docker compose exec --user www-data app php spark db:seed UserAdministration
+     docker compose exec --user www-data app php spark db:seed Masterdata
+     ```
 
     The **Users** menu opens `/users/list` for administrators. Users can sign in when their status is Active. Delete marks the account as Deleted and keeps its audit history. New and changed passwords use the hashing policy in `src/app/Config/User.php` and PHP generates a salt for every hash. Leave the password field empty when editing a user to keep their existing password.
 
@@ -299,3 +304,27 @@ This starter supplies Docker configuration and initialization tools. The first s
 **Validation of this starter**
 
 The development and production Compose configurations were parsed and inspected with Docker Compose. The application build target, environment mode, mount types, database health check, unpublished MySQL port and secret exclusions were checked. A live image build, dependency download and HTTP/database startup could not be run from the authoring session because access to the Docker engine was unavailable. Steps 5 and 6 provide the runtime verification on your machine.
+
+## Select2 in views
+
+Add `<?= $this->select2() ?>` to an existing select in a view that uses `gic/layout`. Pass a translated placeholder when needed. For a single-select placeholder, include an empty-value option.
+
+```php
+<select id="user-role" name="role_id" class="form-select" <?= $this->select2(lang('Users.chooseRole')) ?>>
+    <option value=""><?= esc(lang('Users.chooseRole')) ?></option>
+    <!-- Render the controller-supplied role options here. -->
+</select>
+```
+
+The layout loads the local Select2 4.2.0 and jQuery 4.1.0 assets once on pages that use the trait. Standard Select2 `data-*` options can go directly on the select.
+
+## Content and versions
+
+The Content sidebar links to `/content/list`. After deploying to an existing installation, run the Content status migration and register its action grants.
+
+```bash
+docker compose exec --user www-data app php spark migrate
+docker compose exec --user www-data app php spark db:seed UserAdministration
+```
+
+Creating content saves a Submitted header and its first Submitted version together. Editing content or a version appends a Submitted version and keeps the previous payload. Changing the header type requires a new payload. Media is stored as Base64 in the version row. The version reader shows text and images and plays supported audio and video formats inline. Playback and downloads use the version's view permission. The upload limit is 10 MB.

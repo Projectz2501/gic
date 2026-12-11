@@ -11,17 +11,38 @@
         <script defer src="<?= esc($dataTableAssets['theme'], 'attr') ?>"></script>
         <script defer src="<?= esc($dataTableAssets['lists'], 'attr') ?>"></script>
     <?php endif ?>
+    <?php if (($select2Assets = $this->select2Assets()) !== null) : ?>
+        <?php foreach ($select2Assets['styles'] as $stylesheet) : ?>
+            <link rel="stylesheet" href="<?= esc($stylesheet, 'attr') ?>">
+        <?php endforeach ?>
+        <?php foreach ($select2Assets['scripts'] as $script) : ?>
+            <script defer src="<?= esc($script, 'attr') ?>"></script>
+        <?php endforeach ?>
+    <?php endif ?>
     <link rel="stylesheet" href="<?= esc($appCss, 'attr') ?>">
 </head>
 <body class="gic-shell">
     <nav class="gic-sidebar" aria-label="<?= esc(lang('Gic.navigation'), 'attr') ?>">
         <div>
             <a class="gic-brand" href="<?= esc($contentUrl, 'attr') ?>"><?= esc(lang('Gic.brand')) ?></a>
+            <?php if ($contentListUrl !== null) : ?>
+                <a class="gic-menu-link" href="<?= esc($contentListUrl, 'attr') ?>"><?= esc(lang('Content.title')) ?></a>
+            <?php endif ?>
             <?php if ($usersUrl !== null) : ?>
                 <a class="gic-menu-link" href="<?= esc($usersUrl, 'attr') ?>"><?= esc(lang('Users.title')) ?></a>
             <?php endif ?>
             <?php if ($rolesUrl !== null) : ?>
                 <a class="gic-menu-link" href="<?= esc($rolesUrl, 'attr') ?>"><?= esc(lang('Roles.title')) ?></a>
+            <?php endif ?>
+            <?php if ($masterdataLinks !== []) : ?>
+                <details<?= $masterdataOpen ? ' open' : '' ?>>
+                    <summary class="gic-menu-link"><?= esc(lang('Masterdata.title')) ?></summary>
+                    <ul class="gic-submenu">
+                        <?php foreach ($masterdataLinks as $link) : ?>
+                            <li><a class="gic-menu-link" href="<?= esc($link['url'], 'attr') ?>"><?= esc($link['label']) ?></a></li>
+                        <?php endforeach ?>
+                    </ul>
+                </details>
             <?php endif ?>
         </div>
         <?php if ($showSignOut) : ?>

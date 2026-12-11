@@ -45,6 +45,10 @@ defined('DECADE') || define('DECADE', 315_360_000);
 defined('ST_ACTIVE')   || define('ST_ACTIVE', 'ACTIVE');
 defined('ST_INACTIVE') || define('ST_INACTIVE', 'INACTIVE');
 defined('ST_DELETED')  || define('ST_DELETED', 'DELETED');
+defined('ST_SUBMITTED') || define('ST_SUBMITTED', 'SUBMITTED');
+defined('ST_IN_REVIEW') || define('ST_IN_REVIEW', 'IN_REVIEW');
+defined('ST_REJECTED')  || define('ST_REJECTED', 'REJECTED');
+defined('ST_APPROVED')  || define('ST_APPROVED', 'APPROVED');
 
 /*
  | --------------------------------------------------------------------------

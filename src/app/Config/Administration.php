@@ -24,5 +24,27 @@ class Administration extends BaseConfig
             'ROLE_EDIT'   => 'Edit roles',
             'ROLE_DELETE' => 'Delete roles',
         ],
+        'CONTENT' => [
+            'CONTENT_LIST'         => 'List content',
+            'CONTENT_VIEW'         => 'View content',
+            'CONTENT_ADD'          => 'Add content',
+            'CONTENT_EDIT'         => 'Edit content',
+            'CONTENT_VERSION_LIST' => 'List content versions',
+            'CONTENT_VERSION_VIEW' => 'View content versions',
+            'CONTENT_VERSION_ADD'  => 'Add content versions',
+            'CONTENT_VERSION_EDIT' => 'Create content revisions',
+        ],
+        'MASTERDATA' => [
+            'MASTERDATA_CONTENT_TYPE_LIST'   => 'List content types',
+            'MASTERDATA_CONTENT_TYPE_VIEW'   => 'View content types',
+            'MASTERDATA_CONTENT_TYPE_ADD'    => 'Add content types',
+            'MASTERDATA_CONTENT_TYPE_EDIT'   => 'Edit content types',
+            'MASTERDATA_CONTENT_TYPE_DELETE' => 'Archive content types',
+            'MASTERDATA_REPORT_TYPE_LIST'    => 'List report types',
+            'MASTERDATA_REPORT_TYPE_VIEW'    => 'View report types',
+            'MASTERDATA_REPORT_TYPE_ADD'     => 'Add report types',
+            'MASTERDATA_REPORT_TYPE_EDIT'    => 'Edit report types',
+            'MASTERDATA_REPORT_TYPE_DELETE'  => 'Archive report types',
+        ],
     ];
 }

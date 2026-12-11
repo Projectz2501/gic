@@ -2,6 +2,8 @@
 
 namespace Config;
 
+use App\Models\Masterdata\ContentTypeModel;
+use App\Models\Masterdata\ReportTypeModel;
 use CodeIgniter\Config\BaseConfig;
 use CodeIgniter\Validation\StrictRules\CreditCardRules;
 use CodeIgniter\Validation\StrictRules\FileRules;
@@ -70,6 +72,32 @@ class Validation extends BaseConfig
 
     public array $usersEdit = self::USER_FIELDS + [
         'password' => ['label' => 'Gic.password', 'rules' => 'permit_empty|' . self::NEW_PASSWORD_RULES],
+    ];
+
+    public array $contentForm = [
+        'name'            => ['label' => 'Content.name', 'rules' => 'required|max_length[150]'],
+        'content_type_id' => ['label' => 'Content.type', 'rules' => 'required|is_natural_no_zero|max_length[10]'],
+    ];
+
+    public array $contentVersionForm = [
+        'name' => ['label' => 'ContentVersion.name', 'rules' => 'required|max_length[150]'],
+    ];
+
+    private const TYPE_STATUS = [
+        'label' => 'Masterdata.status',
+        'rules' => 'required|is_natural_no_zero|max_length[10]',
+    ];
+
+    public array $contentTypeForm = [
+        'code'      => ['label' => 'Masterdata.code', 'rules' => 'required|max_length[' . ContentTypeModel::TEXT_LENGTH . ']'],
+        'name'      => ['label' => 'Masterdata.name', 'rules' => 'required|max_length[' . ContentTypeModel::TEXT_LENGTH . ']'],
+        'status_id' => self::TYPE_STATUS,
+    ];
+
+    public array $reportTypeForm = [
+        'code'      => ['label' => 'Masterdata.code', 'rules' => 'required|max_length[' . ReportTypeModel::TEXT_LENGTH . ']'],
+        'name'      => ['label' => 'Masterdata.name', 'rules' => 'required|max_length[' . ReportTypeModel::TEXT_LENGTH . ']'],
+        'status_id' => self::TYPE_STATUS,
     ];
 
     public array $rolesForm = [

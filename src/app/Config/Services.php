@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Libraries\ViewRenderer;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -19,14 +20,15 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
-    /*
-     * public static function example($getShared = true)
-     * {
-     *     if ($getShared) {
-     *         return static::getSharedInstance('example');
-     *     }
-     *
-     *     return new \CodeIgniter\Example();
-     * }
-     */
+    public static function renderer(?string $viewPath = null, ?View $config = null, bool $getShared = true): ViewRenderer
+    {
+        if ($getShared) {
+            return static::getSharedInstance('renderer', $viewPath, $config);
+        }
+
+        $viewPath = in_array($viewPath, [null, '', '0'], true) ? (new Paths())->viewDirectory : $viewPath;
+        $config ??= config(View::class);
+
+        return new ViewRenderer($config, $viewPath, static::get('locator'), CI_DEBUG, static::get('logger'));
+    }
 }
