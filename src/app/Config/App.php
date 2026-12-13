@@ -120,7 +120,9 @@ class App extends BaseConfig
      *
      * @var list<string>
      */
-    public array $supportedLocales = ['en'];
+    public array $supportedLocales = ['en', 'pt-PT'];
+
+    public const LOCALE_COOKIE = 'gic_locale';
 
     /**
      * --------------------------------------------------------------------------

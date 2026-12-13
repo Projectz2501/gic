@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\LocalizedLabels;
 use App\Models\Traits\Datatables;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
@@ -127,13 +128,13 @@ class UserModel extends Model
     public function editableStatuses(): array
     {
         $statuses = $this->db->table('status')
-            ->select('status_id, name')
+            ->select('status_id, name, code')
             ->whereIn('code', [ST_ACTIVE, ST_INACTIVE])
             ->orderBy('code')
             ->get()
             ->getResultArray();
 
-        return array_column($statuses, 'name', 'status_id');
+        return LocalizedLabels::statusOptions($statuses);
     }
 
     public function authenticate(string $username, string $password): ?int

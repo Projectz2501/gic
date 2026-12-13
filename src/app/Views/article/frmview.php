@@ -10,8 +10,8 @@
         <?php foreach ($items as $item) : ?>
             <?= view('article/part', ['item' => $item]) ?>
         <?php endforeach ?>
-        <div class="d-flex gap-2">
-            <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Article.back')) ?></a>
+        <div class="d-flex flex-wrap gap-2">
+            <?= $this->include('gic/back_button') ?>
             <?php if ($editUrl !== null) : ?>
                 <a class="btn btn-outline-primary" href="<?= esc($editUrl, 'attr') ?>"><?= esc(lang('Article.edit')) ?></a>
             <?php endif ?>

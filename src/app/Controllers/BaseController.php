@@ -60,17 +60,27 @@ abstract class BaseController extends Controller
         $showSignOut = is_int(session()->get(self::AUTH_USER_ID));
         $path = trim($this->request->getUri()->getRoutePath(), '/');
         $navigation = $this->navigation($path);
+        $locale = $this->request->getLocale();
+        $query = $this->request->getUri()->getQuery();
         $data += [
             'bootstrapCss' => base_url('assets/vendor/bootstrap/bootstrap.min.css'),
             'appCss' => $this->assetUrl('assets/css/gic.css'),
             'dialogScript' => $this->assetUrl('assets/js/moderation-dialog.js'),
             'contentUrl' => url_to('content'),
+            'locale' => $locale,
+            'languageAction' => url_to('language-select'),
+            'languageReturn' => $path . ($query === '' ? '' : '?' . $query),
+            'languages' => [
+                ['locale' => 'pt-PT', 'title' => lang('Gic.portuguese', [], 'pt-PT'), 'flag' => base_url('assets/images/flags/pt.png')],
+                ['locale' => 'en', 'title' => lang('Gic.english', [], 'en'), 'flag' => base_url('assets/images/flags/gb.png')],
+            ],
             'workspaceUrl' => $navigation['workspaceUrl'],
             'navigationLinks' => $navigation['links'],
             'navigationGroups' => $navigation['groups'],
             'publicLayout' => ! $showSignOut,
             'showSignOut' => $showSignOut,
             'sessionAction' => url_to($showSignOut ? 'sign-out' : 'sign-in'),
+            'backUrl' => null,
             'message' => session()->getFlashdata('message'),
             'titleInCard' => false,
         ];
@@ -81,7 +91,8 @@ abstract class BaseController extends Controller
             'lists' => $this->assetUrl('assets/js/data-lists.js'),
         ] : null;
 
-        return $this->response->noCache()->setStatusCode($status)->setBody(view($view, $data));
+        return $this->response->noCache()->setHeader('Content-Language', $locale)
+            ->setStatusCode($status)->setBody(view($view, $data));
     }
 
     protected function hasAdministratorResource(string $resource): bool

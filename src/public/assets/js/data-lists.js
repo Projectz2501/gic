@@ -1,4 +1,5 @@
 const textRenderer = DataTable.render.text();
+const tableLanguage = JSON.parse(document.body.dataset.gicDatatables);
 
 function listColumn(header) {
     const field = header.dataset.field;
@@ -57,6 +58,7 @@ for (const list of document.querySelectorAll('[data-datatable-list]')) {
             });
         },
         language: {
+            ...tableLanguage,
             emptyTable: table.dataset.empty,
             zeroRecords: table.dataset.noMatches,
         },

@@ -15,7 +15,7 @@
             <?php endforeach ?>
         </dl>
         <div class="d-flex flex-wrap gap-2 mt-3">
-            <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc($backLabel) ?></a>
+            <?= $this->include('gic/back_button') ?>
             <?php if ($detailActions['relatedUrl'] !== null) : ?>
                 <a class="btn btn-outline-primary" href="<?= esc($detailActions['relatedUrl'], 'attr') ?>"><?= esc($detailActions['relatedLabel']) ?></a>
             <?php endif ?>

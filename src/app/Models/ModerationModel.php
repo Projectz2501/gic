@@ -49,7 +49,7 @@ class ModerationModel extends Model
     public function version(int $id, string $status, bool $includeBytes = false): ?array
     {
         $query = $this->db->table('content_version')
-            ->select('content_version.content_version_id, content_version.name, content_version.created_at, status.name AS status_name')
+            ->select('content_version.content_version_id, content_version.name, content_version.created_at, status.name AS status_name, status.code AS status_code')
             ->join('status', 'status.status_id = content_version.status_id')
             ->where(['content_version.content_version_id' => $id, 'status.code' => $status]);
 
@@ -59,7 +59,7 @@ class ModerationModel extends Model
     public function article(int $id, string $status): ?array
     {
         return $this->db->table('article')
-            ->select('article.article_id, article.title, article.held_for_review, status.name AS status_name, previous_status.code AS previous_status')
+            ->select('article.article_id, article.title, article.held_for_review, status.name AS status_name, status.code AS status_code, previous_status.code AS previous_status')
             ->join('status', 'status.status_id = article.status_id')
             ->join('status AS previous_status', 'previous_status.status_id = article.status_before_report_id', 'left')
             ->where(['article.article_id' => $id, 'status.code' => $status])->get()->getRowArray();
@@ -87,7 +87,7 @@ class ModerationModel extends Model
         $key = $article ? 'report.article_id' : 'report.content_version_id';
 
         return $this->db->table('report')
-            ->select('report.description, report.created_at, report_type.name AS type_name, content_version.name AS content_name, reporter.name AS reporter')
+            ->select('report.description, report.created_at, report_type.name AS type_name, report_type.code AS type_code, content_version.name AS content_name, reporter.name AS reporter')
             ->join('report_type', 'report_type.report_type_id = report.report_type_id')
             ->join('content_version', 'content_version.content_version_id = report.content_version_id')
             ->join('user AS reporter', 'reporter.user_id = report.created_by', 'left')
@@ -371,7 +371,7 @@ class ModerationModel extends Model
 
     private function reportTypeQuery(): BaseBuilder
     {
-        return $this->db->table('report_type')->select('report_type.report_type_id, report_type.name')
+        return $this->db->table('report_type')->select('report_type.report_type_id, report_type.name, report_type.code')
             ->join('status', 'status.status_id = report_type.status_id')->where('status.code', ST_ACTIVE);
     }
 }

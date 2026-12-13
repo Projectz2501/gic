@@ -2,6 +2,7 @@
 
 namespace App\Controllers\Masterdata;
 
+use App\Libraries\LocalizedLabels;
 use App\Controllers\BaseController;
 use App\Models\Masterdata\TypeModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -91,17 +92,16 @@ abstract class TypeController extends BaseController
             'title'         => $this->text('view'),
             'titleInCard'   => true,
             'detailFields'  => array_filter([
-                lang('Masterdata.name')   => $record['name'],
+                lang('Masterdata.name')   => LocalizedLabels::namedType(lcfirst(static::LANGUAGE), $record['code'], $record['name']),
                 lang('Masterdata.code')   => $record['code'],
-                lang('Masterdata.status') => $record['status_name'],
-                lang('Gic.created')       => $record['created_at'],
+                lang('Masterdata.status') => LocalizedLabels::label('status', $record['status_code'], $record['status_name']),
+                lang('Gic.created')       => LocalizedLabels::date($record['created_at']),
                 lang('Gic.createdBy')     => $record['created_by_name'],
-                lang('Gic.updated')       => $record['updated_at'],
+                lang('Gic.updated')       => LocalizedLabels::date($record['updated_at']),
                 lang('Gic.updatedBy')     => $record['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
             'detailActions' => $this->actions($record),
             'backUrl'       => $this->backUrl(),
-            'backLabel'     => lang('Masterdata.back'),
         ]);
     }
 
@@ -230,6 +230,8 @@ abstract class TypeController extends BaseController
     {
         $model = static::MODEL;
         foreach ($rows as &$row) {
+            $row['name'] = LocalizedLabels::namedType(lcfirst(static::LANGUAGE), $row['code'], $row['name']);
+            $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
             $row['viewUrl'] = $this->allowed('VIEW') ? $this->url('view', (int) $row[$model::KEY]) : null;
             $row['actions'] = $this->actions($row);
         }

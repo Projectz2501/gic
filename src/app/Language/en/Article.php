@@ -40,6 +40,7 @@ return [
     'updated'            => 'Article updated.',
     'report'             => 'Report article',
     'unavailablePreview' => 'Preview unavailable',
+    'imagePreview'       => 'Image preview',
     'openImage'          => 'Open full-size image {0}',
     'preview'            => 'Preview',
 

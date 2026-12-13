@@ -11,7 +11,7 @@
         <?= $this->include('moderation/reports') ?>
 
         <div class="d-flex flex-wrap gap-2 mt-4">
-            <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Moderation.back')) ?></a>
+            <?= $this->include('gic/back_button') ?>
             <form method="post" action="<?= esc($decisionUrl, 'attr') ?>">
                 <?= csrf_field() ?>
                 <button class="btn btn-success" name="decision" value="approve" type="submit"><?= esc(lang('Moderation.approve')) ?></button>

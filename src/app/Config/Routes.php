@@ -5,6 +5,7 @@ use CodeIgniter\Router\RouteCollection;
 /** @var RouteCollection $routes */
 $routes->get('/', 'Article::feed', ['as' => 'content']);
 $routes->get('dashboard', 'Home::dashboard', ['as' => 'dashboard']);
+$routes->post('language', 'LanguagePreference::select', ['as' => 'language-select', 'filter' => 'csrf']);
 $routes->get('sign-in', 'Auth::signIn', ['as' => 'sign-in']);
 $routes->post('sign-in', 'Auth::signIn', ['filter' => 'csrf']);
 $routes->post('sign-out', 'Auth::signOut', ['as' => 'sign-out', 'filter' => 'csrf']);

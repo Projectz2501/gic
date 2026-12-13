@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\LocalizedLabels;
 use App\Models\Traits\Datatables;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
@@ -121,12 +122,12 @@ class RoleModel extends Model
 
     public function editableStatuses(): array
     {
-        return array_column($this->db->table('status')
-            ->select('status_id, name')
+        return LocalizedLabels::statusOptions($this->db->table('status')
+            ->select('status_id, name, code')
             ->whereIn('code', [ST_ACTIVE, ST_INACTIVE])
             ->orderBy('code')
             ->get()
-            ->getResultArray(), 'name', 'status_id');
+            ->getResultArray());
     }
 
     public function resources(): array

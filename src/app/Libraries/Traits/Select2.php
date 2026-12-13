@@ -33,7 +33,7 @@ trait Select2
             'scripts' => [
                 base_url('assets/vendor/jquery/jquery.min.js'),
                 base_url('assets/vendor/select2/select2.min.js'),
-                base_url('assets/js/select2.js'),
+                base_url('assets/js/select2.js') . '?v=' . filemtime(FCPATH . 'assets/js/select2.js'),
             ],
         ];
     }

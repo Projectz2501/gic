@@ -2,6 +2,7 @@
 
 namespace App\Models\Masterdata;
 
+use App\Libraries\LocalizedLabels;
 use App\Models\Traits\Datatables;
 use App\Models\UserModel;
 use CodeIgniter\Database\BaseBuilder;
@@ -35,6 +36,7 @@ abstract class TypeModel extends Model
             $request,
             [$this->table . '.name', $this->table . '.code', 'status.name'],
             $this->table . '.' . static::KEY,
+            typeColumns: [$this->table . '.name' => $this->table === 'content_type' ? 'contentType' : 'reportType'],
         );
     }
 
@@ -54,13 +56,13 @@ abstract class TypeModel extends Model
     public function editableStatuses(): array
     {
         $rows = $this->db->table('status')
-            ->select('status_id, name')
+            ->select('status_id, name, code')
             ->whereIn('code', [ST_ACTIVE, ST_INACTIVE])
             ->orderBy('code')
             ->get()
             ->getResultArray();
 
-        return array_column($rows, 'name', 'status_id');
+        return LocalizedLabels::statusOptions($rows);
     }
 
     public function saveRecord(?int $id, int $actorId, array $values): ?string

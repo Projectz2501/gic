@@ -38,7 +38,7 @@
             </ul>
         <?php endif ?>
         <div class="d-flex flex-wrap gap-2 mt-3">
-            <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc($backLabel) ?></a>
+            <?= $this->include('gic/back_button') ?>
             <?php if ($detailActions['editUrl'] !== null || $detailActions['deleteUrl'] !== null) : ?>
                 <div class="d-flex flex-wrap gap-2">
                     <?php if ($detailActions['editUrl'] !== null) : ?>

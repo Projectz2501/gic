@@ -82,7 +82,7 @@
     </section>
 
     <div class="article-editor-actions d-flex flex-wrap gap-2 mt-4">
-        <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Gic.cancel')) ?></a>
+        <?= $this->include('gic/back_button') ?>
         <button type="submit" class="btn btn-success"><?= esc(lang('Article.save')) ?></button>
     </div>
 </div>

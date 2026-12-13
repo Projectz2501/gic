@@ -44,6 +44,14 @@
     margin-inline: auto;
 }
 
+.gic-page-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-weight: 650;
+}
+
 .gic-main h1 {
     margin: 0 0 1.5rem;
     font-size: clamp(1.875rem, 4vw, 3rem);
@@ -106,8 +114,52 @@
 }
 
 .gic-top-actions {
+    min-width: 0;
     justify-content: flex-end;
     flex-wrap: wrap;
+}
+
+.gic-feed-destinations {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.gic-language-switch {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+}
+
+.gic-language-button {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.35rem;
+    border-color: var(--gic-aqua);
+}
+
+.gic-language-button img {
+    display: block;
+    object-fit: contain;
+}
+
+.gic-language-button:hover,
+.gic-language-button[aria-pressed="true"] {
+    border-color: var(--gic-cream);
+    background-color: var(--gic-teal);
+}
+
+.gic-language-button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--gic-cream);
+}
+
+.gic-sidebar-controls {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: auto;
 }
 
 .gic-brand {
@@ -423,6 +475,34 @@ summary.gic-menu-link {
     border-radius: 0.75rem;
     background: var(--gic-white);
     color: var(--gic-navy);
+}
+
+body:has(.article-image-dialog[open]) {
+    overflow: hidden;
+}
+
+.article-image-dialog {
+    width: fit-content;
+    max-width: calc(100% - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    padding: 0.75rem;
+}
+
+.article-image-dialog img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100dvh - 7rem);
+    margin-inline: auto;
+    object-fit: contain;
+}
+
+.article-image-dialog-actions {
+    margin-top: 0.75rem;
+    text-align: end;
+}
+
+.article-image-dialog-actions .btn {
+    min-height: 2.75rem;
 }
 
 .article-dialog-actions {

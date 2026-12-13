@@ -60,4 +60,11 @@
     <?php endforeach ?>
     <?= $pagination ?>
 </div>
+<dialog id="article-image-dialog" class="article-dialog article-image-dialog"
+        aria-label="<?= esc(lang('Article.imagePreview'), 'attr') ?>">
+    <img alt="">
+    <div class="article-image-dialog-actions">
+        <button type="button" class="btn btn-outline-primary" data-close-dialog autofocus><?= esc(lang('Article.back')) ?></button>
+    </div>
+</dialog>
 <?= $this->endSection() ?>

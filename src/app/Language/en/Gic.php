@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'language'           => 'Language',
+    'portuguese'         => 'Portuguese (Portugal)',
+    'english'            => 'English',
     'brand'              => 'GIC',
     'navigation'         => 'Site navigation',
     'content'            => 'Content',
@@ -32,5 +35,6 @@ return [
     'updated'            => 'Updated',
     'updatedBy'          => 'Updated by',
     'actions'            => 'Actions',
+    'back'               => 'Back',
     'cancel'             => 'Cancel',
 ];

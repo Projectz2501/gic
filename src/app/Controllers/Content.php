@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LocalizedLabels;
 use App\Controllers\Traits\ContentActions;
 use App\Models\ContentModel;
 use App\Models\ContentVersionModel;
@@ -116,17 +117,16 @@ class Content extends BaseController
             'titleInCard'   => true,
             'detailFields'  => array_filter([
                 lang('Content.name')      => $record['name'],
-                lang('Content.type')      => $record['type_name'],
-                lang('Content.status')    => $record['status_name'],
+                lang('Content.type')      => LocalizedLabels::namedType('contentType', $record['type_code'], $record['type_name']),
+                lang('Content.status')    => LocalizedLabels::label('status', $record['status_code'], $record['status_name']),
                 lang('Content.anonymous') => $this->anonymityLabel($record),
-                lang('Gic.created')       => $record['created_at'],
+                lang('Gic.created')       => LocalizedLabels::date($record['created_at']),
                 lang('Gic.createdBy')     => $record['created_by_name'],
-                lang('Gic.updated')       => $record['updated_at'],
+                lang('Gic.updated')       => LocalizedLabels::date($record['updated_at']),
                 lang('Gic.updatedBy')     => $record['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
             'detailActions' => $this->actions((int) $record[ContentModel::KEY]),
             'backUrl'       => $this->backUrl(),
-            'backLabel'     => lang('Content.back'),
         ]);
     }
 
@@ -255,7 +255,7 @@ class Content extends BaseController
 
         return [
             'id'     => (string) $type[ContentTypeModel::KEY],
-            'text'   => $type['name'],
+            'text'   => LocalizedLabels::namedType('contentType', $code, $type['name']),
             'code'   => $code,
             'accept' => implode(',', array_keys(ContentPayload::FORMATS[$code] ?? [])),
         ];
@@ -265,6 +265,8 @@ class Content extends BaseController
     {
         foreach ($rows as &$row) {
             $id = (int) $row[ContentModel::KEY];
+            $row['type_name'] = LocalizedLabels::namedType('contentType', $row['type_code'], $row['type_name']);
+            $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
             $row['anonymous_label'] = $this->anonymityLabel($row);
             $row['viewUrl'] = $this->hasGrantedResource('CONTENT_VIEW') ? url_to('content-view', $id) : null;
             $row['actions'] = $this->actions($id);

@@ -25,7 +25,9 @@ class ContentTypeModel extends TypeModel
     {
         $query = $this->selectableTypesQuery();
         if ($term !== '') {
-            $query->like('content_type.name', $term);
+            $query->groupStart()->like('content_type.name', $term);
+            $this->orLikeTranslatedType($query, 'content_type.name', 'contentType', $term);
+            $query->groupEnd();
         }
 
         $rows = $query->orderBy('content_type.name')

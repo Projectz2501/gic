@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LocalizedLabels;
 use App\Controllers\Traits\ContentActions;
 use App\Libraries\ContentMediaResponse;
 use App\Libraries\ContentPayload;
@@ -43,7 +44,7 @@ class Article extends BaseController
                 'reportSelection' => $id === $reportId ? $previousSelection : [],
                 'reportDescription' => $id === $reportId ? $this->oldText('description') : '',
                 'author' => (int) $article['is_anonymous'] === 1 ? lang('Article.anonymous') : $article['author_name'],
-                'date' => date('j M Y', strtotime($date)),
+                'date' => LocalizedLabels::date($date),
                 'dateTime' => date(DATE_ATOM, strtotime($date)),
                 'items' => $this->feedItems($items[$id] ?? [], $id, (int) $article['created_by']),
             ];
@@ -67,6 +68,7 @@ class Article extends BaseController
         $model = model(ArticleModel::class);
         $rows = $model->listPage($this->ownerId('ARTICLE_LIST'));
         foreach ($rows as &$row) {
+            $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
             $row['viewUrl'] = $this->recordUrl('ARTICLE_VIEW', 'article-view', $row);
             $row['editUrl'] = $this->recordUrl('ARTICLE_EDIT', 'article-edit', $row);
         }
@@ -104,7 +106,7 @@ class Article extends BaseController
         return $this->renderPage('article/frmview', [
             'title' => $record['title'],
             'titleInCard' => true,
-            'status' => $record['status_name'],
+            'status' => LocalizedLabels::label('status', $record['status_code'], $record['status_name']),
             'items' => array_map(fn (array $row): array => $this->previewItem($row, 'article-media', [$id]),
                 model(ArticleModel::class)->composition([(int) $id])),
             'editUrl' => $this->recordUrl('ARTICLE_EDIT', 'article-edit', $record),

@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LocalizedLabels;
 use App\Controllers\Traits\ContentActions;
 use App\Libraries\ContentMediaResponse;
 use App\Libraries\ContentPayload;
@@ -59,7 +60,7 @@ class ContentVersion extends BaseController
             'pagination'       => $pager->links(),
             'dataTableUrl'     => url_to('content-version-data', $parentId),
             'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
-            'headerUrl'        => $this->headerUrl($parentId),
+            'backUrl'          => $this->headerUrl($parentId),
         ]);
     }
 
@@ -115,9 +116,9 @@ class ContentVersion extends BaseController
                 lang('ContentVersion.id')     => $versionId,
                 lang('ContentVersion.name')   => $version['name'],
                 lang('Content.type')          => lang('ContentVersion.type' . $payload['type']),
-                lang('Content.status')        => $version['status_name'],
+                lang('Content.status')        => LocalizedLabels::label('status', $version['status_code'], $version['status_name']),
                 lang('ContentVersion.size')   => lang('ContentVersion.bytes', [(int) $version['filesize']]),
-                lang('Gic.created')           => $version['created_at'],
+                lang('Gic.created')           => LocalizedLabels::date($version['created_at']),
                 lang('Gic.createdBy')         => $version['created_by_name'],
             ], static fn ($value): bool => $value !== null),
             'textPayload'   => $payload['text'] ?? null,
@@ -127,7 +128,6 @@ class ContentVersion extends BaseController
             'downloadUrl'   => isset($payload['base64']) ? url_to('content-version-download', $parentId, $versionId) : null,
             'detailActions' => $this->actions($parentId, $versionId),
             'backUrl'       => $this->backUrl($parentId),
-            'backLabel'     => lang('Content.back'),
         ]);
     }
 
@@ -265,6 +265,8 @@ class ContentVersion extends BaseController
         foreach ($rows as &$row) {
             $versionId = (int) $row[ContentVersionModel::KEY];
             $row['viewUrl'] = $this->hasGrantedResource('CONTENT_VERSION_VIEW') ? url_to('content-version-view', $contentId, $versionId) : null;
+            $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
+            $row['created_at'] = LocalizedLabels::date($row['created_at']);
             $row['actions'] = $this->actions($contentId, $versionId);
         }
         unset($row);

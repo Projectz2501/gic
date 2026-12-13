@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LocalizedLabels;
 use App\Models\UserModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -110,16 +111,15 @@ class Users extends BaseController
                 lang('Gic.username') => $user[UserModel::FIELD],
                 $this->text('name') => $user['name'],
                 $this->text('email') => $user['email'],
-                $this->text('role') => $user['role_name'],
-                $this->text('status') => $user['status_name'],
-                lang('Gic.created') => $user['created_at'],
+                $this->text('role') => LocalizedLabels::label('role', $user['role_name'], $user['role_name']),
+                $this->text('status') => LocalizedLabels::label('status', $user['status_code'], $user['status_name']),
+                lang('Gic.created') => LocalizedLabels::date($user['created_at']),
                 lang('Gic.createdBy') => $user['created_by_name'],
-                lang('Gic.updated') => $user['updated_at'],
+                lang('Gic.updated') => LocalizedLabels::date($user['updated_at']),
                 lang('Gic.updatedBy') => $user['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
             'detailActions' => $this->actions($user),
             'backUrl'       => $this->backUrl(),
-            'backLabel'     => $this->text('back'),
         ]);
     }
 
@@ -271,7 +271,7 @@ class Users extends BaseController
             'backUrl'          => $this->backUrl(),
             'form_values'      => $values,
             'errors'           => $errors,
-            'roles'            => $roles,
+            'roles'            => array_map(static fn (string $role): string => LocalizedLabels::label('role', $role, $role), $roles),
             'statuses'         => $statuses,
             'passwordMin'      => User::PASSWORD_MIN_LENGTH,
             'passwordMax'      => User::PASSWORD_MAX_LENGTH,
@@ -304,6 +304,8 @@ class Users extends BaseController
     {
         $canView = $this->allowed('VIEW');
         foreach ($users as &$user) {
+            $user['role_name'] = LocalizedLabels::label('role', $user['role_name'], $user['role_name']);
+            $user['status_name'] = LocalizedLabels::label('status', $user['status_code'], $user['status_name']);
             $user['viewUrl'] = $canView ? $this->url('view', (int) $user[UserModel::KEY]) : null;
             $user['actions'] = $this->actions($user);
         }

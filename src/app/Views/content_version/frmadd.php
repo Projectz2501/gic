@@ -44,7 +44,7 @@
         <?php endif ?>
         <div class="row mt-3">
             <div class="offset-md-4 offset-xl-3 col-md-auto d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Gic.cancel')) ?></a>
+                <?= $this->include('gic/back_button') ?>
                 <button class="btn btn-success" type="submit"><?= esc($saveLabel) ?></button>
             </div>
         </div>

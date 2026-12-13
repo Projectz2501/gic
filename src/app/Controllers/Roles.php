@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LocalizedLabels;
 use App\Models\RoleModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -96,17 +97,16 @@ class Roles extends BaseController
             'title'         => $this->text('view'),
             'titleInCard'   => true,
             'detailFields'  => array_filter([
-                $this->text('name') => $role[RoleModel::FIELD],
-                $this->text('status') => $role['status_name'],
-                lang('Gic.created') => $role['created_at'],
+                $this->text('name') => LocalizedLabels::label('role', $role[RoleModel::FIELD], $role[RoleModel::FIELD]),
+                $this->text('status') => LocalizedLabels::label('status', $role['status_code'], $role['status_name']),
+                lang('Gic.created') => LocalizedLabels::date($role['created_at']),
                 lang('Gic.createdBy') => $role['created_by_name'],
-                lang('Gic.updated') => $role['updated_at'],
+                lang('Gic.updated') => LocalizedLabels::date($role['updated_at']),
                 lang('Gic.updatedBy') => $role['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
             'detailActions' => $this->actions($role),
             'groups'        => $this->resourceGroups($model->resources(), $assigned, $assigned, (bool) $role['is_administrator'], false),
             'backUrl'       => $this->backUrl(),
-            'backLabel'     => $this->text('back'),
         ]);
     }
 
@@ -282,8 +282,9 @@ class Roles extends BaseController
             $available = $resource['status_code'] === ST_ACTIVE;
             $resource['checked'] = $required || ($available ? in_array($id, $checked, true) : $assigned);
             $resource['disabled'] = $required || ! $available;
-            $resource['availability'] = $available ? null : $resource['status_name'];
-            $groups[$resource['module']][] = $resource;
+            $resource['availability'] = $available ? null : LocalizedLabels::label('status', $resource['status_code'], $resource['status_name']);
+            $resource['name'] = LocalizedLabels::label('resource', $resource['code'], $resource['name']);
+            $groups[LocalizedLabels::label('module', $resource['module'], $resource['module'])][] = $resource;
         }
 
         return $groups;
@@ -318,6 +319,8 @@ class Roles extends BaseController
     {
         $canView = $this->allowed('VIEW');
         foreach ($roles as &$role) {
+            $role[RoleModel::FIELD] = LocalizedLabels::label('role', $role[RoleModel::FIELD], $role[RoleModel::FIELD]);
+            $role['status_name'] = LocalizedLabels::label('status', $role['status_code'], $role['status_name']);
             $role['viewUrl'] = $canView ? $this->url('view', (int) $role[RoleModel::KEY]) : null;
             $role['actions'] = $this->actions($role);
         }

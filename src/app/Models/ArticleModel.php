@@ -189,7 +189,7 @@ class ArticleModel extends Model
     {
         $query = $this->builder()
             ->select('article.article_id, article.title, article.is_anonymous, article.created_by, article.created_at, article.updated_at, article.published_at')
-            ->select('article_status.name AS status_name, author.name AS author_name')
+            ->select('article_status.name AS status_name, article_status.code AS status_code, author.name AS author_name')
             ->join('status AS article_status', 'article_status.status_id = article.status_id')
             ->join('user AS author', 'author.user_id = article.created_by');
 

@@ -2,6 +2,7 @@
 
 namespace App\Models\Traits;
 
+use App\Libraries\LocalizedLabels;
 use CodeIgniter\Database\BaseBuilder;
 
 trait Datatables
@@ -13,6 +14,7 @@ trait Datatables
      * @param array<string, mixed> $request DataTables server-side request
      * @param list<string>         $columns SQL columns in the same order as the data columns
      * @param list<string>|null    $searchColumns Optional subset for the global search
+     * @param array<string, string> $typeColumns Reference-type name columns and their language groups
      *
      * The prepared query must include the list scope and return one row per record.
      * Each column and the unique key come from the model.
@@ -23,6 +25,7 @@ trait Datatables
         array $columns,
         string $uniqueKey,
         ?array $searchColumns = null,
+        array $typeColumns = [],
     ): array {
         $draw = max(0, $this->dataTableInt($request['draw'] ?? null, 0));
         $start = max(0, $this->dataTableInt($request['start'] ?? null, 0));
@@ -41,6 +44,21 @@ trait Datatables
             $query->groupStart();
             foreach ($searchColumns as $column) {
                 $query->orLike($column, $term);
+                if ($column === 'status.name') {
+                    $codes = array_keys(LocalizedLabels::searchMatches('status', $term));
+                    if ($codes !== []) {
+                        $query->orWhereIn('status.code', $codes);
+                    }
+                }
+                if ($column === 'role.name') {
+                    $names = LocalizedLabels::searchMatches('role', $term);
+                    if ($names !== []) {
+                        $query->orWhereIn($column, array_values($names));
+                    }
+                }
+                if (isset($typeColumns[$column])) {
+                    $this->orLikeTranslatedType($query, $column, $typeColumns[$column], $term);
+                }
             }
             $query->groupEnd();
             $filtered = (int) (clone $query)->countAllResults();
@@ -58,6 +76,14 @@ trait Datatables
             'recordsFiltered' => $filtered,
             'data'            => $rows,
         ];
+    }
+
+    protected function orLikeTranslatedType(BaseBuilder $query, string $column, string $group, string $term): void
+    {
+        $codeColumn = substr($column, 0, -strlen('name')) . 'code';
+        foreach (LocalizedLabels::searchMatches($group, $term) as $code => $name) {
+            $query->orGroupStart()->where($column, $name)->where($codeColumn, $code)->groupEnd();
+        }
     }
 
     private function orderDataTable(BaseBuilder $query, mixed $order, array $columns): void

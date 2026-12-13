@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= esc(service('language')->getLocale(), 'attr') ?>">
 <head>
     <meta charset="utf-8">
     <title><?= lang('Errors.badRequest') ?></title>

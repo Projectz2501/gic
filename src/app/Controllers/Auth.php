@@ -26,6 +26,7 @@ class Auth extends BaseController
                 return $this->renderPage('gic/sign_in', [
                     'title'    => lang('Gic.signIn'),
                     'signIn'   => url_to('sign-in'),
+                    'backUrl'  => url_to('content'),
                     'username' => '',
                     'errors'   => [lang('Gic.tooManyAttempts')],
                 ], 429);
@@ -52,6 +53,7 @@ class Auth extends BaseController
             return $this->renderPage('gic/sign_in', [
                 'title'    => lang('Gic.signIn'),
                 'signIn'   => url_to('sign-in'),
+                'backUrl'  => url_to('content'),
                 'username' => $session->getFlashdata('signInUsername') ?? '',
                 'errors'   => $errors,
             ]);

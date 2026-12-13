@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LocalizedLabels;
 use App\Controllers\Traits\ContentActions;
 use App\Libraries\ContentMediaResponse;
 use App\Libraries\ContentPayload;
@@ -42,10 +43,14 @@ class Moderation extends BaseController
         $errors = validation_errors();
 
         return $this->renderPage('moderation/version', [
-            'title' => $record['name'], 'titleInCard' => true, 'status' => $record['status_name'],
+            'title' => $record['name'], 'titleInCard' => true, 'status' => LocalizedLabels::label('status', $record['status_code'], $record['status_name']),
             'preview' => $this->preview($record['name'], $record['content'], url_to($queue . '-version-media', $id)),
-            'reports' => $model->reports((int) $id, false),
-            'types' => $model->reportTypes(),
+            'reports' => $this->reportRows($model->reports((int) $id, false)),
+            'types' => array_map(static function (array $type): array {
+                $type['name'] = LocalizedLabels::namedType('reportType', $type['code'], $type['name']);
+
+                return $type;
+            }, $model->reportTypes()),
             'decisionUrl' => url_to($queue . '-version-decision', $id),
             'backUrl' => url_to($queue . '-content'),
             'errors' => $errors,
@@ -80,8 +85,11 @@ class Moderation extends BaseController
                 default => null,
             };
             $partId = 'article-piece-' . $row['order'];
-            $status = $row['header_status'] === ST_ACTIVE ? ($row['version_status_name'] ?? lang('Moderation.missingVersion'))
-                : lang('Moderation.inactiveContent');
+            $status = match (true) {
+                $row['header_status'] !== ST_ACTIVE => lang('Moderation.inactiveContent'),
+                $row['version_status'] === null => lang('Moderation.missingVersion'),
+                default => LocalizedLabels::label('status', $row['version_status'], $row['version_status_name']),
+            };
             $reviewUrl = $versionQueue !== null && $this->hasGrantedResource($this->resource($versionQueue, false))
                 ? url_to($versionQueue . '-version', $version) : null;
             $parts[] = $preview + ['status' => $status, 'reviewUrl' => $reviewUrl, 'id' => $partId];
@@ -95,8 +103,8 @@ class Moderation extends BaseController
         }
 
         return $this->renderPage('moderation/article', [
-            'title' => $record['title'], 'titleInCard' => true, 'status' => $record['status_name'],
-            'items' => $parts, 'reports' => $model->reports((int) $id, true),
+            'title' => $record['title'], 'titleInCard' => true, 'status' => LocalizedLabels::label('status', $record['status_code'], $record['status_name']),
+            'items' => $parts, 'reports' => $this->reportRows($model->reports((int) $id, true)),
             'canPublish' => $model->publishable($items),
             'blockers' => $blockers,
             'visibility' => $queue === 'reports' ? $this->articleVisibility($record) : null,
@@ -236,6 +244,7 @@ class Moderation extends BaseController
         $data = model(ModerationModel::class)->queue($articles, $this->status($queue), $page);
         $route = $queue . ($articles ? '-article' : '-version');
         foreach ($data['rows'] as &$row) {
+            $row['created_at'] = LocalizedLabels::date($row['created_at']);
             $row['url'] = url_to($route, $row['id']);
             $row['visibility'] = $articles && $queue === 'reports' ? $this->articleVisibility($row) : null;
         }
@@ -246,6 +255,17 @@ class Moderation extends BaseController
             'rows' => $data['rows'],
             'pagination' => service('pager')->makeLinks($page, ModerationModel::PAGE_SIZE, $data['total']),
         ]);
+    }
+
+    private function reportRows(array $reports): array
+    {
+        foreach ($reports as &$row) {
+            $row['type_name'] = LocalizedLabels::namedType('reportType', $row['type_code'], $row['type_name']);
+            $row['created_at'] = LocalizedLabels::date($row['created_at']);
+        }
+        unset($row);
+
+        return $reports;
     }
 
     private function articleVisibility(array $article): array

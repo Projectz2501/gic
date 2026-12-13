@@ -1,7 +1,6 @@
 <?= $this->extend('gic/layout') ?>
 
 <?= $this->section('content') ?>
-<a class="btn btn-outline-secondary mb-3" href="<?= esc($headerUrl, 'attr') ?>"><?= esc(lang('Content.back')) ?></a>
 <?php if ($addUrl !== null) : ?>
     <a class="btn btn-primary mb-3" href="<?= esc($addUrl, 'attr') ?>"><?= esc($addLabel) ?></a>
 <?php endif ?>
@@ -59,5 +58,8 @@
             <?= $pagination ?>
         <?php endif ?>
     </div>
+</div>
+<div class="mt-3">
+    <?= $this->include('gic/back_button') ?>
 </div>
 <?= $this->endSection() ?>

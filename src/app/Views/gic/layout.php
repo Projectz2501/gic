@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="<?= esc($locale, 'attr') ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,16 +21,25 @@
     <?php endif ?>
     <link rel="stylesheet" href="<?= esc($appCss, 'attr') ?>">
 </head>
-<body class="gic-shell <?= $publicLayout ? 'gic-shell-reader' : 'gic-shell-workspace' ?>">
+<body class="gic-shell <?= $publicLayout ? 'gic-shell-reader' : 'gic-shell-workspace' ?>"
+      <?php if ($dataTableAssets !== null) : ?>
+          data-gic-datatables="<?= esc(json_encode(lang('Widgets.table'), JSON_THROW_ON_ERROR), 'attr') ?>"
+      <?php endif ?>
+      <?php if ($select2Assets !== null) : ?>
+          data-gic-select2-language="<?= esc(json_encode(lang('Widgets.select'), JSON_THROW_ON_ERROR), 'attr') ?>"
+      <?php endif ?>>
     <a class="visually-hidden-focusable gic-skip-link" href="#main-content"><?= esc(lang('Gic.skipToContent')) ?></a>
     <?php if ($publicLayout) : ?>
         <header class="gic-reader-header">
             <div class="gic-reader-header-inner">
                 <a class="gic-brand" href="<?= esc($contentUrl, 'attr') ?>"><?= esc(lang('Gic.brand')) ?></a>
                 <nav aria-label="<?= esc(lang('Gic.navigation'), 'attr') ?>" class="gic-top-actions">
-                    <?php if ($showSignOut && $workspaceUrl !== null) : ?>
-                        <a class="btn btn-primary" href="<?= esc($workspaceUrl, 'attr') ?>"><?= esc(lang('Gic.workspace')) ?></a>
-                    <?php endif ?>
+                    <div class="gic-feed-destinations">
+                        <?= $this->include('gic/language_switch') ?>
+                        <?php if ($showSignOut && $workspaceUrl !== null) : ?>
+                            <a class="btn btn-primary" href="<?= esc($workspaceUrl, 'attr') ?>"><?= esc(lang('Gic.workspace')) ?></a>
+                        <?php endif ?>
+                    </div>
                     <?= $this->include('gic/session_action') ?>
                 </nav>
             </div>
@@ -39,12 +48,18 @@
         <aside class="gic-sidebar">
             <a class="gic-brand" href="<?= esc($workspaceUrl ?? $contentUrl, 'attr') ?>"><?= esc(lang('Gic.brand')) ?></a>
             <?= $this->include('gic/navigation') ?>
-            <?= $this->include('gic/session_action') ?>
+            <div class="gic-sidebar-controls">
+                <?= $this->include('gic/language_switch') ?>
+                <?= $this->include('gic/session_action') ?>
+            </div>
         </aside>
         <header class="gic-mobile-header">
             <a class="gic-brand" href="<?= esc($workspaceUrl ?? $contentUrl, 'attr') ?>"><?= esc(lang('Gic.brand')) ?></a>
-            <button type="button" class="btn gic-menu-toggle" data-show-dialog="workspace-navigation"
-                    aria-haspopup="dialog" aria-controls="workspace-navigation"><?= esc(lang('Gic.menu')) ?></button>
+            <div class="gic-top-actions">
+                <?= $this->include('gic/language_switch') ?>
+                <button type="button" class="btn gic-menu-toggle" data-show-dialog="workspace-navigation"
+                        aria-haspopup="dialog" aria-controls="workspace-navigation"><?= esc(lang('Gic.menu')) ?></button>
+            </div>
         </header>
         <dialog class="gic-navigation-drawer" id="workspace-navigation" aria-labelledby="workspace-navigation-title">
             <div class="gic-drawer-heading">

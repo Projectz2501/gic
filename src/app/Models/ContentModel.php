@@ -41,6 +41,7 @@ class ContentModel extends Model
             [...$searchColumns, 'content.is_anonymous'],
             'content.content_id',
             $searchColumns,
+            ['content_type.name' => 'contentType'],
         );
     }
 
@@ -175,7 +176,7 @@ class ContentModel extends Model
 
         return $query
             ->select('content.content_id, content.name, content.content_type_id, content.is_anonymous, content.created_at, content.updated_at')
-            ->select('content_type.name AS type_name, content_type.code AS type_code, status.name AS status_name')
+            ->select('content_type.name AS type_name, content_type.code AS type_code, status.name AS status_name, status.code AS status_code')
             ->join('content_type', 'content_type.content_type_id = content.content_type_id')
             ->join('status', 'status.status_id = content.status_id');
     }

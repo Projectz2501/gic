@@ -42,7 +42,7 @@
         <?= $this->include('moderation/reports') ?>
         <form class="d-flex flex-wrap gap-2 mt-3" method="post" action="<?= esc($decisionUrl, 'attr') ?>">
             <?= csrf_field() ?>
-            <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Moderation.back')) ?></a>
+            <?= $this->include('gic/back_button') ?>
             <button type="submit" name="decision" value="approve" class="btn btn-success"<?= $canPublish ? '' : ' disabled' ?>><?= esc($approveLabel) ?></button>
             <?php if ($canReject) : ?>
                 <button type="submit" name="decision" value="reject" class="btn btn-danger"><?= esc(lang('Moderation.reject')) ?></button>

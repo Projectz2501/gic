@@ -122,7 +122,7 @@ class ContentVersionModel extends Model
         }
 
         return $query
-            ->select('content_version.content_version_id, content_version.name, content_version.created_at, status.name AS status_name')
+            ->select('content_version.content_version_id, content_version.name, content_version.created_at, status.name AS status_name, status.code AS status_code')
             ->join('content', 'content.content_id = content_version.content_id')
             ->join('status', 'status.status_id = content_version.status_id')
             ->where('content_version.content_id', $contentId);
