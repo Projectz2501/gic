@@ -39,7 +39,7 @@ class Content extends BaseController
         $pager = $model->pager;
 
         return $this->renderPage('content/list', [
-            'title'            => lang('Content.title'),
+            'title'            => lang('Gic.contentLibrary'),
             'rows'             => $rows,
             'listColumns'      => array_map('lang', self::LIST_COLUMNS),
             'recordLinkColumn' => ContentModel::FIELD,
@@ -62,7 +62,7 @@ class Content extends BaseController
         $table = model(ContentModel::class)->tableData($this->request->getGet(), $this->ownerId('CONTENT_LIST'));
         $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
             'viewUrl' => $row['viewUrl'],
-            'actions' => view('gic/crud/actions', $row['actions']),
+            'actions' => view('content/list_actions', $row['actions']),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);

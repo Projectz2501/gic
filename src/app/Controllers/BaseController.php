@@ -58,28 +58,27 @@ abstract class BaseController extends Controller
     protected function renderPage(string $view, array $data, int $status = 200): ResponseInterface
     {
         $showSignOut = is_int(session()->get(self::AUTH_USER_ID));
+        $path = trim($this->request->getUri()->getRoutePath(), '/');
+        $navigation = $this->navigation($path);
         $data += [
-            'bootstrapCss'  => base_url('assets/vendor/bootstrap/bootstrap.min.css'),
-            'appCss'        => base_url('assets/css/gic.css'),
-            'contentUrl'    => site_url(),
-            'showSignOut'   => $showSignOut,
+            'bootstrapCss' => base_url('assets/vendor/bootstrap/bootstrap.min.css'),
+            'appCss' => $this->assetUrl('assets/css/gic.css'),
+            'dialogScript' => $this->assetUrl('assets/js/moderation-dialog.js'),
+            'contentUrl' => url_to('content'),
+            'workspaceUrl' => $navigation['workspaceUrl'],
+            'navigationLinks' => $navigation['links'],
+            'navigationGroups' => $navigation['groups'],
+            'publicLayout' => ! $showSignOut,
+            'showSignOut' => $showSignOut,
             'sessionAction' => url_to($showSignOut ? 'sign-out' : 'sign-in'),
-            'usersUrl'      => $this->hasAdministratorResource('USER_LIST') ? url_to('users-list') : null,
-            'rolesUrl'      => $this->hasAdministratorResource('ROLE_LIST') ? url_to('roles-list') : null,
-            'contentListUrl'  => $this->hasGrantedResource('CONTENT_LIST') ? url_to('content-list') : null,
-            'articleListUrl'  => $this->hasGrantedResource('ARTICLE_LIST') ? url_to('article-list') : null,
-            'articleAddUrl'   => $this->hasGrantedResource('ARTICLE_ADD') ? url_to('article-add') : null,
-            'moderationMenus' => $this->moderationMenus(),
-            'masterdataLinks' => $this->masterdataLinks(),
-            'masterdataOpen'  => str_starts_with($view, 'masterdata/'),
-            'message'       => session()->getFlashdata('message'),
-            'titleInCard'   => false,
+            'message' => session()->getFlashdata('message'),
+            'titleInCard' => false,
         ];
         $data['dataTableAssets'] = isset($data['dataTableUrl']) ? [
             'css'  => base_url('assets/vendor/datatables/dataTables.bootstrap5.min.css'),
             'core' => base_url('assets/vendor/datatables/dataTables.min.js'),
             'theme' => base_url('assets/vendor/datatables/dataTables.bootstrap5.min.js'),
-            'lists' => base_url('assets/js/data-lists.js'),
+            'lists' => $this->assetUrl('assets/js/data-lists.js'),
         ] : null;
 
         return $this->response->noCache()->setStatusCode($status)->setBody(view($view, $data));
@@ -109,36 +108,68 @@ abstract class BaseController extends Controller
         return in_array($resource, $this->grantedResources, true);
     }
 
-    private function moderationMenus(): array
+    protected function assetUrl(string $path): string
     {
-        $menus = [];
-        foreach (['review' => 'REVIEW', 'reports' => 'REPORT'] as $route => $resource) {
-            $links = [];
-            if ($this->hasGrantedResource($resource . '_CONTENT')) {
-                $links[] = ['url' => url_to($route . '-content'), 'label' => lang('Moderation.content')];
-            }
-            if ($this->hasGrantedResource($resource . '_ARTICLES')) {
-                $links[] = ['url' => url_to($route . '-articles'), 'label' => lang('Moderation.articles')];
-            }
-            if ($links !== []) {
-                $menus[] = ['label' => lang('Moderation.' . $route), 'links' => $links];
-            }
-        }
-
-        return $menus;
+        return base_url($path) . '?v=' . filemtime(FCPATH . $path);
     }
 
-    private function masterdataLinks(): array
+    private function navigation(string $path): array
     {
         $links = [];
-        if ($this->hasGrantedResource('MASTERDATA_CONTENT_TYPE_LIST')) {
-            $links[] = ['url' => url_to('masterdata-content-type-list'), 'label' => lang('ContentType.title')];
+        if ($this->hasGrantedResource('DASHBOARD_VIEW')) {
+            $links[] = $this->navigationLink($path, 'dashboard', 'dashboard', 'Gic.dashboard');
         }
-        if ($this->hasGrantedResource('MASTERDATA_REPORT_TYPE_LIST')) {
-            $links[] = ['url' => url_to('masterdata-report-type-list'), 'label' => lang('ReportType.title')];
+        if ($this->hasGrantedResource('CONTENT_LIST')) {
+            $links[] = $this->navigationLink($path, 'content', 'content-list', 'Gic.contentLibrary');
+        }
+        if ($this->hasGrantedResource('ARTICLE_LIST') || $this->hasGrantedResource('ARTICLE_ADD')) {
+            $route = $this->hasGrantedResource('ARTICLE_LIST') ? 'article-list' : 'article-add';
+            $links[] = $this->navigationLink($path, 'article', $route, 'Article.title');
+        }
+        $groups = [];
+        foreach (['review' => 'REVIEW', 'reports' => 'REPORT'] as $route => $resource) {
+            $groupLinks = [];
+            if ($this->hasGrantedResource($resource . '_CONTENT')) {
+                $groupLinks[] = $this->navigationLink($path, $route . '/content', $route . '-content', 'Moderation.content');
+            }
+            if ($this->hasGrantedResource($resource . '_ARTICLES')) {
+                $groupLinks[] = $this->navigationLink($path, $route . '/articles', $route . '-articles', 'Moderation.articles');
+            }
+            if ($groupLinks !== []) {
+                $groups[] = ['label' => lang('Moderation.' . $route), 'links' => $groupLinks];
+            }
         }
 
-        return $links;
+        $adminLinks = [];
+        if ($this->hasAdministratorResource('USER_LIST')) {
+            $adminLinks[] = $this->navigationLink($path, 'users', 'users-list', 'Users.title');
+        }
+        if ($this->hasAdministratorResource('ROLE_LIST')) {
+            $adminLinks[] = $this->navigationLink($path, 'roles', 'roles-list', 'Roles.title');
+        }
+        if ($this->hasGrantedResource('MASTERDATA_CONTENT_TYPE_LIST')) {
+            $adminLinks[] = $this->navigationLink($path, 'masterdata/content_type', 'masterdata-content-type-list', 'ContentType.title');
+        }
+        if ($this->hasGrantedResource('MASTERDATA_REPORT_TYPE_LIST')) {
+            $adminLinks[] = $this->navigationLink($path, 'masterdata/report_type', 'masterdata-report-type-list', 'ReportType.title');
+        }
+        if ($adminLinks !== []) {
+            $groups[] = ['label' => lang('Gic.administration'), 'links' => $adminLinks];
+        }
+
+        $workspaceUrl = $links[0]['url'] ?? $groups[0]['links'][0]['url'] ?? null;
+        $links[] = ['url' => url_to('content'), 'label' => lang('Gic.feed'), 'active' => $path === ''];
+
+        return ['workspaceUrl' => $workspaceUrl, 'links' => $links, 'groups' => $groups];
+    }
+
+    private function navigationLink(string $path, string $prefix, string $route, string $label): array
+    {
+        return [
+            'url' => url_to($route),
+            'label' => lang($label),
+            'active' => $path === $prefix || str_starts_with($path, $prefix . '/'),
+        ];
     }
 
     protected function takePostedPassword(): mixed

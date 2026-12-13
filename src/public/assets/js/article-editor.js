@@ -26,22 +26,38 @@ function element(tag, classes, textValue = '') {
     return node;
 }
 
-function renderPreview(container, item) {
+function renderPreview(container, item, compact = false) {
     const heading = element('p', 'fw-semibold mb-1', item.name);
     container.append(heading);
     if (item.creator) {
         container.append(element('p', 'small text-body-secondary mb-2', item.creator));
     }
 
-    if (typeof item.text === 'string') {
+    if (typeof item.text === 'string' && !compact) {
         container.append(element('div', 'article-text article-preview-text', item.text));
         return;
     }
+    if (compact && (item.mediaUrl || typeof item.text === 'string')) {
+        const details = element('details', 'article-picker-preview');
+        details.append(element('summary', 'article-picker-preview-label', editor.dataset.previewLabel));
+        if (typeof item.text === 'string') {
+            details.append(element('div', 'article-text article-preview-text', item.text));
+        } else {
+            renderMedia(details, item);
+        }
+        container.append(details);
+        return;
+    }
+
     if (!item.mediaUrl) {
         container.append(element('p', 'small text-body-secondary mb-0', editor.dataset.unavailable));
         return;
     }
 
+    renderMedia(container, item);
+}
+
+function renderMedia(container, item) {
     if (item.type === 'IMAGE') {
         const image = element('img', 'img-fluid rounded article-editor-media');
         image.src = item.mediaUrl;
@@ -67,6 +83,7 @@ function renderItems() {
     emptyComposition.hidden = items.length > 0;
     items.forEach((item, index) => {
         const li = itemTemplate.content.firstElementChild.cloneNode(true);
+        li.querySelector('[data-position]').textContent = String(index + 1);
         const up = li.querySelector('[data-move="-1"]');
         const down = li.querySelector('[data-move="1"]');
         renderPreview(li.querySelector('[data-preview]'), item);
@@ -133,7 +150,7 @@ async function loadResults(nextPage) {
             }
 
             const option = resultTemplate.content.firstElementChild.cloneNode(true);
-            renderPreview(option.querySelector('[data-preview]'), item);
+            renderPreview(option.querySelector('[data-preview]'), item, true);
             option.querySelector('[data-pick]').addEventListener('click', () => {
                 if (!items.some(current => current.contentId === item.contentId)) {
                     items.push(item);

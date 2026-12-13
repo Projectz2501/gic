@@ -20,16 +20,30 @@ class ModerationModel extends Model
         $table = $articles ? 'article' : 'content_version';
         $id = $table . '.' . $table . '_id';
         $name = $table . ($articles ? '.title' : '.name');
-        $query = $this->db->table($table)
-            ->join('status', 'status.status_id = ' . $table . '.status_id')
-            ->join('user AS author', 'author.user_id = ' . $table . '.created_by')
-            ->where('status.code', $status);
+        $query = $this->queueQuery($table, $status);
         $total = (clone $query)->countAllResults();
+        if ($articles && $status === ST_REPORTED) {
+            $query->select('article.held_for_review, previous_status.code AS previous_status')
+                ->join('status AS previous_status', 'previous_status.status_id = article.status_before_report_id', 'left');
+        }
         $rows = $query->select("$id AS id, $name AS name, $table.created_at, author.name AS author")
             ->orderBy($table . '.created_at')->orderBy($id)
             ->get(self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE)->getResultArray();
 
         return ['rows' => $rows, 'total' => $total];
+    }
+
+    public function queueCount(bool $articles, string $status): int
+    {
+        return $this->queueQuery($articles ? 'article' : 'content_version', $status)->countAllResults();
+    }
+
+    private function queueQuery(string $table, string $status): BaseBuilder
+    {
+        return $this->db->table($table)
+            ->join('status', 'status.status_id = ' . $table . '.status_id')
+            ->join('user AS author', 'author.user_id = ' . $table . '.created_by')
+            ->where('status.code', $status);
     }
 
     public function version(int $id, string $status, bool $includeBytes = false): ?array
@@ -44,8 +58,10 @@ class ModerationModel extends Model
 
     public function article(int $id, string $status): ?array
     {
-        return $this->db->table('article')->select('article.article_id, article.title, article.held_for_review, status.name AS status_name')
+        return $this->db->table('article')
+            ->select('article.article_id, article.title, article.held_for_review, status.name AS status_name, previous_status.code AS previous_status')
             ->join('status', 'status.status_id = article.status_id')
+            ->join('status AS previous_status', 'previous_status.status_id = article.status_before_report_id', 'left')
             ->where(['article.article_id' => $id, 'status.code' => $status])->get()->getRowArray();
     }
 

@@ -1,9 +1,9 @@
 <?= $this->extend('gic/layout') ?>
 
 <?= $this->section('content') ?>
-<div class="article-feed">
+<div class="article-feed reader-feed">
     <?php if ($cards === []) : ?>
-        <p class="text-body-secondary"><?= esc(lang('Article.emptyFeed')) ?></p>
+        <p class="gic-empty-state"><?= esc(lang('Article.emptyFeed')) ?></p>
     <?php endif ?>
     <?php foreach ($cards as $card) : ?>
         <article class="card article-card mb-4">
@@ -22,11 +22,11 @@
             </header>
             <div class="card-body article-card-body">
                 <?php foreach ($card['items'] as $item) : ?>
-                    <?= view('article/part', ['item' => $item]) ?>
+                    <?= view('article/part', ['item' => $item, 'reader' => true]) ?>
                 <?php endforeach ?>
             </div>
         </article>
-        <dialog id="report-<?= esc((string) $card['id'], 'attr') ?>" class="article-dialog"
+        <dialog id="report-<?= esc((string) $card['id'], 'attr') ?>" class="article-dialog article-report-dialog"
                 aria-label="<?= esc(lang('Article.report'), 'attr') ?>"<?= $card['showReport'] ? ' data-reopen-dialog' : '' ?>>
             <h2 class="h5 mb-3"><?= esc(lang('Article.report')) ?></h2>
             <form method="post" action="<?= esc($card['reportUrl'], 'attr') ?>">
@@ -40,7 +40,7 @@
                 <fieldset class="mb-3">
                     <legend class="fs-6"><?= esc(lang('Moderation.reportPieces')) ?></legend>
                     <?php foreach ($card['items'] as $item) : ?>
-                        <label class="form-check">
+                        <label class="form-check article-report-option">
                             <input type="checkbox" class="form-check-input" name="versions[]"
                                    value="<?= esc((string) $item['versionId'], 'attr') ?>"
                                    <?= in_array($item['versionId'], $card['reportSelection'], true) ? 'checked' : '' ?>>
@@ -51,7 +51,7 @@
                 <label class="form-label" for="report-reason-<?= esc((string) $card['id'], 'attr') ?>"><?= esc(lang('Moderation.reason')) ?></label>
                 <textarea class="form-control mb-3" id="report-reason-<?= esc((string) $card['id'], 'attr') ?>"
                           name="description" rows="4" maxlength="255" required><?= esc($card['reportDescription']) ?></textarea>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="article-dialog-actions d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-secondary" data-close-dialog><?= esc(lang('Moderation.back')) ?></button>
                     <button type="submit" class="btn btn-danger"><?= esc(lang('Moderation.submit')) ?></button>
                 </div>
@@ -60,5 +60,4 @@
     <?php endforeach ?>
     <?= $pagination ?>
 </div>
-<script defer src="<?= esc($modalScript, 'attr') ?>"></script>
 <?= $this->endSection() ?>

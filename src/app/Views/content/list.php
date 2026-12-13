@@ -4,30 +4,39 @@
 <?php if ($addUrl !== null) : ?>
     <a class="btn btn-primary mb-3" href="<?= esc($addUrl, 'attr') ?>"><?= esc($addLabel) ?></a>
 <?php endif ?>
-<div data-datatable-list>
+<div class="gic-content-library" data-datatable-list>
+    <div class="gic-mobile-sort align-items-center gap-2" data-list-sort hidden>
+        <label class="form-label mb-0" for="content-sort"><?= esc(lang('Gic.sortBy')) ?></label>
+        <select id="content-sort" class="form-select">
+            <?php foreach (array_values($listColumns) as $index => $label) : ?>
+                <option value="<?= esc((string) $index, 'attr') ?>:asc"><?= esc($label) ?> &#183; <?= esc(lang('Gic.ascending')) ?></option>
+                <option value="<?= esc((string) $index, 'attr') ?>:desc"><?= esc($label) ?> &#183; <?= esc(lang('Gic.descending')) ?></option>
+            <?php endforeach ?>
+        </select>
+    </div>
     <p class="alert alert-danger" role="alert" data-list-error hidden><?= esc(lang('Gic.listLoadFailed')) ?></p>
     <div class="table-responsive rounded border bg-white">
         <table class="table table-bordered align-middle mb-0"
-               data-datatable-url="<?= esc($dataTableUrl, 'attr') ?>"
+               data-mobile-cards role="table" data-datatable-url="<?= esc($dataTableUrl, 'attr') ?>"
                data-start="<?= esc((string) $dataTableStart, 'attr') ?>"
                data-empty="<?= esc($emptyMessage, 'attr') ?>"
                data-no-matches="<?= esc(lang('Gic.listNoMatches'), 'attr') ?>">
-            <thead class="table-light">
-                <tr>
+            <thead class="table-light" role="rowgroup">
+                <tr role="row">
                     <?php foreach ($listColumns as $field => $label) : ?>
-                        <th scope="col" data-field="<?= esc($field, 'attr') ?>"<?= $field === $recordLinkColumn ? ' data-record-link' : '' ?>><?= esc($label) ?></th>
+                        <th role="columnheader" scope="col" data-field="<?= esc($field, 'attr') ?>"<?= $field === $recordLinkColumn ? ' data-record-link' : '' ?>><?= esc($label) ?></th>
                     <?php endforeach ?>
                     <?php if ($showActions) : ?>
-                        <th scope="col" data-field="actions"><?= esc(lang('Gic.actions')) ?></th>
+                        <th role="columnheader" scope="col" data-field="actions"><?= esc(lang('Gic.actions')) ?></th>
                     <?php endif ?>
                 </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
                 <?php foreach ($rows as $row) : ?>
-                    <tr>
+                    <tr role="row">
                         <?php foreach ($listColumns as $field => $label) : ?>
                             <?php if ($field === $recordLinkColumn) : ?>
-                                <th scope="row">
+                                <th role="rowheader" scope="row" class="gic-content-name">
                                     <?php if ($row['viewUrl'] !== null) : ?>
                                         <a href="<?= esc($row['viewUrl'], 'attr') ?>"><?= esc($row[$field]) ?></a>
                                     <?php else : ?>
@@ -35,21 +44,11 @@
                                     <?php endif ?>
                                 </th>
                             <?php else : ?>
-                                <td><?= esc($row[$field]) ?></td>
+                                <td role="cell" class="gic-content-meta" data-mobile-label="<?= esc($label, 'attr') ?>"><?= esc($row[$field]) ?></td>
                             <?php endif ?>
                         <?php endforeach ?>
                         <?php if ($showActions) : ?>
-                            <td>
-                                <?php $actions = $row['actions']; ?>
-                                <div class="d-flex flex-wrap gap-2">
-                                    <?php if ($actions['relatedUrl'] !== null) : ?>
-                                        <a class="btn btn-outline-secondary" href="<?= esc($actions['relatedUrl'], 'attr') ?>"><?= esc($actions['relatedLabel']) ?></a>
-                                    <?php endif ?>
-                                    <?php if ($actions['editUrl'] !== null) : ?>
-                                        <a class="btn btn-outline-primary" href="<?= esc($actions['editUrl'], 'attr') ?>"><?= esc($actions['editLabel']) ?></a>
-                                    <?php endif ?>
-                                </div>
-                            </td>
+                            <td role="cell" class="gic-content-actions"><?= view('content/list_actions', $row['actions']) ?></td>
                         <?php endif ?>
                     </tr>
                 <?php endforeach ?>

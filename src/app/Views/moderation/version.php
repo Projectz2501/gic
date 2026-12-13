@@ -46,5 +46,4 @@
         </div>
     </form>
 </dialog>
-<script defer src="<?= esc($modalScript, 'attr') ?>"></script>
 <?= $this->endSection() ?>

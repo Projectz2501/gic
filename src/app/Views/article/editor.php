@@ -21,8 +21,9 @@
              data-items="<?= esc(json_encode($items, JSON_INVALID_UTF8_SUBSTITUTE), 'attr') ?>"
              data-empty="<?= esc(lang('Article.emptyBrowse'), 'attr') ?>"
              data-failed="<?= esc(lang('Article.browseFailed'), 'attr') ?>"
+             data-preview-label="<?= esc(lang('Article.preview'), 'attr') ?>"
              data-unavailable="<?= esc(lang('Article.unavailablePreview'), 'attr') ?>">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="article-editor-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <h2 class="h5 mb-0"><?= esc(lang('Article.contents')) ?></h2>
             <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-outline-primary" type="button" data-open-browse><?= esc(lang('Article.browse')) ?></button>
@@ -32,7 +33,7 @@
 
         <input type="hidden" name="composition" value="[]" data-composition-value>
         <p class="text-body-secondary" data-empty-composition><?= esc(lang('Article.emptyComposition')) ?></p>
-        <ol class="article-composition list-unstyled d-grid gap-2" data-selected></ol>
+        <ol class="article-composition list-unstyled d-grid gap-3" data-selected></ol>
         <div class="visually-hidden" aria-live="polite" data-editor-feedback></div>
 
         <dialog class="article-dialog" data-browse aria-labelledby="article-browse-title">
@@ -60,8 +61,11 @@
         </dialog>
 
         <template data-item-template>
-            <li class="border rounded p-3">
-                <div data-preview></div>
+            <li class="article-editor-item border rounded p-3">
+                <div class="article-editor-item-heading">
+                    <span class="article-item-position" data-position aria-hidden="true"></span>
+                    <div data-preview></div>
+                </div>
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     <button class="btn btn-sm btn-outline-secondary" type="button" data-move="-1"><?= esc(lang('Article.moveUp')) ?></button>
                     <button class="btn btn-sm btn-outline-secondary" type="button" data-move="1"><?= esc(lang('Article.moveDown')) ?></button>
@@ -70,14 +74,14 @@
             </li>
         </template>
         <template data-result-template>
-            <div class="border rounded p-3">
+            <div class="article-picker-result border rounded p-3">
                 <div data-preview></div>
-                <button class="btn btn-sm btn-outline-primary mt-2" type="button" data-pick><?= esc(lang('Article.addContent')) ?></button>
+                <button class="btn btn-sm btn-primary" type="button" data-pick><?= esc(lang('Article.addContent')) ?></button>
             </div>
         </template>
     </section>
 
-    <div class="d-flex flex-wrap gap-2 mt-4">
+    <div class="article-editor-actions d-flex flex-wrap gap-2 mt-4">
         <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Gic.cancel')) ?></a>
         <button type="submit" class="btn btn-success"><?= esc(lang('Article.save')) ?></button>
     </div>

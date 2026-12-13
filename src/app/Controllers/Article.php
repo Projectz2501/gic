@@ -45,23 +45,16 @@ class Article extends BaseController
                 'author' => (int) $article['is_anonymous'] === 1 ? lang('Article.anonymous') : $article['author_name'],
                 'date' => date('j M Y', strtotime($date)),
                 'dateTime' => date(DATE_ATOM, strtotime($date)),
-                'items' => array_map(function (array $row) use ($article, $id): array {
-                    $item = $this->previewItem($row, 'article-feed-media', [$id]);
-                    if ((int) $row['created_by'] === (int) $article['created_by']) {
-                        $item['creator'] = null;
-                    }
-
-                    return $item;
-                }, $items[$id] ?? []),
+                'items' => $this->feedItems($items[$id] ?? [], $id, (int) $article['created_by']),
             ];
         }
 
         return $this->renderPage('article/feed', [
-            'title' => lang('Gic.content'),
+            'title' => lang('Gic.feed'),
+            'publicLayout' => true,
             'cards' => $cards,
             'page' => $model->pager->getCurrentPage('published'),
-            'modalScript' => base_url('assets/js/moderation-dialog.js'),
-            'pagination' => $model->pager->links('published'),
+            'pagination' => $model->pager->getPageCount('published') > 1 ? $model->pager->links('published') : '',
         ]);
     }
 
@@ -290,7 +283,7 @@ class Article extends BaseController
             'browseUrl' => $id === null ? url_to('article-add-browse') : url_to('article-edit-browse', $id),
             'backUrl' => $this->backUrl(),
             'items' => $items,
-            'script' => base_url('assets/js/article-editor.js'),
+            'script' => $this->assetUrl('assets/js/article-editor.js'),
         ]);
     }
 
@@ -329,6 +322,29 @@ class Article extends BaseController
         }
 
         return filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 4294967295]]) ?: null;
+    }
+
+    private function feedItems(array $rows, int $articleId, int $authorId): array
+    {
+        $items = array_map(function (array $row) use ($articleId, $authorId): array {
+            $item = $this->previewItem($row, 'article-feed-media', [$articleId]);
+            if ((int) $row['created_by'] === $authorId) {
+                $item['creator'] = null;
+            }
+
+            return $item;
+        }, $rows);
+
+        $shortText = array_map(static fn (array $item): bool => $item['text'] !== null && mb_strlen($item['text']) <= 300, $items);
+        for ($index = 0, $limit = count($items) - 1; $index < $limit; $index++) {
+            if ($shortText[$index] && $shortText[$index + 1]) {
+                $items[$index]['paired'] = true;
+                $items[$index + 1]['paired'] = true;
+                $index++;
+            }
+        }
+
+        return $items;
     }
 
     private function previewItem(array $row, string $route, array $routeArgs): array

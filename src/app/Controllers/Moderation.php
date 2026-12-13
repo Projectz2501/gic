@@ -52,7 +52,6 @@ class Moderation extends BaseController
             'description' => $this->oldText('description'),
             'reportTypeId' => $this->oldText('report_type_id'),
             'showRejection' => $this->oldText('decision') === 'reject',
-            'modalScript' => base_url('assets/js/moderation-dialog.js'),
         ]);
     }
 
@@ -70,6 +69,7 @@ class Moderation extends BaseController
 
         $items = model(ArticleModel::class)->composition([(int) $id]);
         $parts = [];
+        $blockers = [];
         foreach ($items as $row) {
             $version = $row['content_version_id'];
             $preview = $this->preview($row['name'], $row['payload'],
@@ -79,17 +79,27 @@ class Moderation extends BaseController
                 ST_SUBMITTED => 'review',
                 default => null,
             };
-            $parts[] = $preview + [
-                'status' => $row['version_status_name'] ?? lang('Moderation.missingVersion'),
-                'reviewUrl' => $versionQueue !== null && $this->hasGrantedResource($this->resource($versionQueue, false))
-                    ? url_to($versionQueue . '-version', $version) : null,
-            ];
+            $partId = 'article-piece-' . $row['order'];
+            $status = $row['header_status'] === ST_ACTIVE ? ($row['version_status_name'] ?? lang('Moderation.missingVersion'))
+                : lang('Moderation.inactiveContent');
+            $reviewUrl = $versionQueue !== null && $this->hasGrantedResource($this->resource($versionQueue, false))
+                ? url_to($versionQueue . '-version', $version) : null;
+            $parts[] = $preview + ['status' => $status, 'reviewUrl' => $reviewUrl, 'id' => $partId];
+            if (! $model->publishable([$row])) {
+                $blockers[] = [
+                    'name' => $row['name'],
+                    'status' => $status,
+                    'url' => $reviewUrl ?? '#' . $partId,
+                ];
+            }
         }
 
         return $this->renderPage('moderation/article', [
             'title' => $record['title'], 'titleInCard' => true, 'status' => $record['status_name'],
             'items' => $parts, 'reports' => $model->reports((int) $id, true),
             'canPublish' => $model->publishable($items),
+            'blockers' => $blockers,
+            'visibility' => $queue === 'reports' ? $this->articleVisibility($record) : null,
             'canReject' => $queue === 'reports',
             'approveLabel' => lang($queue === 'reports' ? 'Moderation.approve' : 'Moderation.publish'),
             'decisionUrl' => url_to($queue . '-article-decision', $id),
@@ -227,6 +237,7 @@ class Moderation extends BaseController
         $route = $queue . ($articles ? '-article' : '-version');
         foreach ($data['rows'] as &$row) {
             $row['url'] = url_to($route, $row['id']);
+            $row['visibility'] = $articles && $queue === 'reports' ? $this->articleVisibility($row) : null;
         }
         unset($row);
 
@@ -235,6 +246,16 @@ class Moderation extends BaseController
             'rows' => $data['rows'],
             'pagination' => service('pager')->makeLinks($page, ModerationModel::PAGE_SIZE, $data['total']),
         ]);
+    }
+
+    private function articleVisibility(array $article): array
+    {
+        $visible = (int) $article['held_for_review'] === 0 && $article['previous_status'] === ST_APPROVED;
+
+        return [
+            'label' => lang($visible ? 'Moderation.reportedVisible' : 'Moderation.reportedHidden'),
+            'visible' => $visible,
+        ];
     }
 
     private function preview(string $name, ?string $raw, ?string $mediaUrl): array
