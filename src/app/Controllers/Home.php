@@ -7,11 +7,6 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 class Home extends BaseController
 {
-    public function index(): ResponseInterface
-    {
-        return $this->renderPage('gic/page', ['title' => lang('Gic.content')]);
-    }
-
     public function dashboard(): ResponseInterface
     {
         $userId = session()->get(self::AUTH_USER_ID);

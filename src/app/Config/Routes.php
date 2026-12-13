@@ -3,7 +3,7 @@
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-$routes->get('/', 'Home::index', ['as' => 'content']);
+$routes->get('/', 'Article::feed', ['as' => 'content']);
 $routes->get('dashboard', 'Home::dashboard', ['as' => 'dashboard']);
 $routes->get('sign-in', 'Auth::signIn', ['as' => 'sign-in']);
 $routes->post('sign-in', 'Auth::signIn', ['filter' => 'csrf']);
@@ -68,5 +68,36 @@ $routes->get('content/(:num)/versions/download/(:num)', 'ContentVersion::downloa
 $routes->match(['GET', 'HEAD'], 'content/(:num)/versions/media/(:num)', 'ContentVersion::media/$1/$2', ['as' => 'content-version-media']);
 $routes->get('content/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['as' => 'content-version-edit']);
 $routes->post('content/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['filter' => 'csrf']);
+
+$routes->get('article/list', 'Article::list', ['as' => 'article-list']);
+$routes->get('article/add', 'Article::add', ['as' => 'article-add']);
+$routes->post('article/add', 'Article::add', ['filter' => 'csrf']);
+$routes->get('article/add/browse', 'Article::browse', ['as' => 'article-add-browse']);
+$routes->match(['GET', 'HEAD'], 'article/add/preview/(:num)', 'Article::preview/$1', ['as' => 'article-add-preview']);
+$routes->get('article/edit/(:num)', 'Article::edit/$1', ['as' => 'article-edit']);
+$routes->post('article/edit/(:num)', 'Article::edit/$1', ['filter' => 'csrf']);
+$routes->get('article/edit/(:num)/browse', 'Article::browse/$1', ['as' => 'article-edit-browse']);
+$routes->match(['GET', 'HEAD'], 'article/edit/(:num)/preview/(:num)', 'Article::preview/$2/$1', ['as' => 'article-edit-preview']);
+$routes->get('article/view/(:num)', 'Article::view/$1', ['as' => 'article-view']);
+$routes->match(['GET', 'HEAD'], 'article/view/(:num)/media/(:num)', 'Article::media/$1/$2', ['as' => 'article-media']);
+$routes->match(['GET', 'HEAD'], 'articles/(:num)/media/(:num)', 'Article::feedMedia/$1/$2', ['as' => 'article-feed-media']);
+
+$routes->post('articles/(:num)/report', 'Moderation::submitReport/$1', ['as' => 'article-report', 'filter' => 'csrf']);
+
+foreach (['review', 'reports'] as $queue) {
+    $routes->get($queue . '/content', 'Moderation::content/' . $queue, ['as' => $queue . '-content']);
+    $routes->get($queue . '/content/(:num)', 'Moderation::version/' . $queue . '/$1', ['as' => $queue . '-version']);
+    $routes->post($queue . '/content/(:num)/decision', 'Moderation::versionDecision/' . $queue . '/$1',
+        ['as' => $queue . '-version-decision', 'filter' => 'csrf']);
+    $routes->match(['GET', 'HEAD'], $queue . '/content/(:num)/media', 'Moderation::versionMedia/' . $queue . '/$1',
+        ['as' => $queue . '-version-media']);
+
+    $routes->get($queue . '/articles', 'Moderation::articles/' . $queue, ['as' => $queue . '-articles']);
+    $routes->get($queue . '/articles/(:num)', 'Moderation::article/' . $queue . '/$1', ['as' => $queue . '-article']);
+    $routes->post($queue . '/articles/(:num)/decision', 'Moderation::articleDecision/' . $queue . '/$1',
+        ['as' => $queue . '-article-decision', 'filter' => 'csrf']);
+    $routes->match(['GET', 'HEAD'], $queue . '/articles/(:num)/media/(:num)', 'Moderation::articleMedia/' . $queue . '/$1/$2',
+        ['as' => $queue . '-article-media']);
+}
 
 $routes->get('health', 'Health::index');

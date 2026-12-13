@@ -28,12 +28,25 @@
             <?php if ($contentListUrl !== null) : ?>
                 <a class="gic-menu-link" href="<?= esc($contentListUrl, 'attr') ?>"><?= esc(lang('Content.title')) ?></a>
             <?php endif ?>
+            <?php if ($articleListUrl !== null || $articleAddUrl !== null) : ?>
+                <a class="gic-menu-link" href="<?= esc($articleListUrl ?? $articleAddUrl, 'attr') ?>"><?= esc(lang('Article.title')) ?></a>
+            <?php endif ?>
             <?php if ($usersUrl !== null) : ?>
                 <a class="gic-menu-link" href="<?= esc($usersUrl, 'attr') ?>"><?= esc(lang('Users.title')) ?></a>
             <?php endif ?>
             <?php if ($rolesUrl !== null) : ?>
                 <a class="gic-menu-link" href="<?= esc($rolesUrl, 'attr') ?>"><?= esc(lang('Roles.title')) ?></a>
             <?php endif ?>
+            <?php foreach ($moderationMenus as $menu) : ?>
+                <details>
+                    <summary class="gic-menu-link"><?= esc($menu['label']) ?></summary>
+                    <ul class="gic-submenu">
+                        <?php foreach ($menu['links'] as $link) : ?>
+                            <li><a class="gic-menu-link" href="<?= esc($link['url'], 'attr') ?>"><?= esc($link['label']) ?></a></li>
+                        <?php endforeach ?>
+                    </ul>
+                </details>
+            <?php endforeach ?>
             <?php if ($masterdataLinks !== []) : ?>
                 <details<?= $masterdataOpen ? ' open' : '' ?>>
                     <summary class="gic-menu-link"><?= esc(lang('Masterdata.title')) ?></summary>

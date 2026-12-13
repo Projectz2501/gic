@@ -21,7 +21,7 @@ class ContentModel extends Model
     protected $primaryKey = self::KEY;
     protected $returnType = 'array';
     protected $allowedFields = [
-        'name', 'content_type_id', 'status_id', 'created_at', 'created_by', 'updated_at', 'updated_by',
+        'name', 'content_type_id', 'status_id', 'is_anonymous', 'created_at', 'created_by', 'updated_at', 'updated_by',
     ];
 
     public function listPage(?int $ownerId): array
@@ -33,11 +33,14 @@ class ContentModel extends Model
 
     public function tableData(array $request, ?int $ownerId): array
     {
+        $searchColumns = ['content.name', 'content_type.name', 'status.name'];
+
         return $this->dataTablePage(
             $this->recordQuery($this->db->table($this->table), $ownerId),
             $request,
-            ['content.name', 'content_type.name', 'status.name'],
+            [...$searchColumns, 'content.is_anonymous'],
             'content.content_id',
+            $searchColumns,
         );
     }
 
@@ -54,16 +57,7 @@ class ContentModel extends Model
 
     public function workflowStatusId(string $code): ?int
     {
-        $rows = $this->db->table('group_status')
-            ->select('status.status_id')
-            ->join('group_status_status', 'group_status_status.group_status_id = group_status.group_status_id')
-            ->join('status', 'status.status_id = group_status_status.status_id')
-            ->where(['group_status.name' => 'content', 'status.code' => $code])
-            ->limit(2)
-            ->get()
-            ->getResultArray();
-
-        return count($rows) === 1 ? (int) $rows[0]['status_id'] : null;
+        return WorkflowStatus::id($this->db, 'content', $code);
     }
 
     public function createWithVersion(array $fields, array $payload, string $typeCode, int $actorId): ?string
@@ -74,8 +68,13 @@ class ContentModel extends Model
                 return 'invalidType';
             }
 
+            $headerStatus = $this->workflowStatusId(ST_ACTIVE);
+            $versionStatus = WorkflowStatus::id($this->db, 'content_version', ST_SUBMITTED);
+            if ($headerStatus === null || $versionStatus === null) {
+                return 'statusUnavailable';
+            }
             $audit = ['created_at' => date('Y-m-d H:i:s'), 'created_by' => $actorId];
-            $id = $this->insert($fields + $audit);
+            $id = $this->insert(['status_id' => $headerStatus] + $fields + $audit);
             if ($id === false) {
                 return 'saveFailed';
             }
@@ -84,14 +83,14 @@ class ContentModel extends Model
             $saved = $versions->insert($payload + [
                 'content_id' => (int) $id,
                 'name'       => $fields['name'],
-                'status_id'  => $fields['status_id'],
+                'status_id'  => $versionStatus,
             ] + $audit);
 
             return $saved === false ? 'saveFailed' : null;
         });
     }
 
-    public function updateWithVersion(int $id, ?int $ownerId, array $fields, ?array $payload, string $typeCode, int $statusId, int $actorId): ?string
+    public function updateWithVersion(int $id, ?int $ownerId, array $fields, ?array $payload, string $typeCode, ?int $statusId, int $actorId): ?string
     {
         return $this->transact(function () use ($id, $ownerId, $fields, $payload, $typeCode, $statusId, $actorId): ?string {
             $record = $this->lockRecord($id, $ownerId);
@@ -112,22 +111,32 @@ class ContentModel extends Model
             $versions = new ContentVersionModel($this->db);
             $latest = $versions->latestFor($id, $ownerId);
 
-            if ($payload === null && ($typeChanged || $latest === null
+            $anonymityChanged = isset($fields['is_anonymous']) && $fields['is_anonymous'] !== (int) $record['is_anonymous'];
+            $versionChanged = $typeChanged || $record['name'] !== $fields['name']
+                || ($payload !== null && $payload['content'] !== ($latest['content'] ?? null));
+
+            // A change to anonymity alone does not need a usable version payload.
+            if (($versionChanged || ! $anonymityChanged) && $payload === null && ($typeChanged || $latest === null
                 || ContentPayload::read($latest['content'])['type'] !== $typeCode)) {
                 return 'payloadRequired';
             }
 
-            if (! $typeChanged && $record['name'] === $fields['name']
-                && ($payload === null || $payload['content'] === ($latest['content'] ?? null))) {
+            if (! $versionChanged && ! $anonymityChanged) {
                 return 'unchanged';
             }
+            if ($versionChanged && $statusId === null) {
+                return 'statusUnavailable';
+            }
 
-            $payload ??= ['content' => $latest['content'], 'filesize' => $latest['filesize']];
             $now = date('Y-m-d H:i:s');
             if (! $this->update($id, $fields + ['updated_at' => $now, 'updated_by' => $actorId])) {
                 return 'saveFailed';
             }
+            if (! $versionChanged) {
+                return null;
+            }
 
+            $payload ??= ['content' => $latest['content'], 'filesize' => $latest['filesize']];
             $saved = $versions->insert($payload + [
                 'content_id' => $id,
                 'name'       => $fields['name'],
@@ -143,7 +152,7 @@ class ContentModel extends Model
     public function lockRecord(int $id, ?int $ownerId): ?array
     {
         // Serialize header changes and version inserts for the same parent.
-        $sql = 'SELECT content.content_id, content.content_type_id, content.name, content_type.code AS type_code'
+        $sql = 'SELECT content.content_id, content.content_type_id, content.name, content.is_anonymous, content_type.code AS type_code'
             . ' FROM content JOIN content_type ON content_type.content_type_id = content.content_type_id'
             . ' WHERE content.content_id = ?';
         $arguments = [$id];
@@ -165,7 +174,7 @@ class ContentModel extends Model
         }
 
         return $query
-            ->select('content.content_id, content.name, content.content_type_id, content.created_at, content.updated_at')
+            ->select('content.content_id, content.name, content.content_type_id, content.is_anonymous, content.created_at, content.updated_at')
             ->select('content_type.name AS type_name, content_type.code AS type_code, status.name AS status_name')
             ->join('content_type', 'content_type.content_type_id = content.content_type_id')
             ->join('status', 'status.status_id = content.status_id');

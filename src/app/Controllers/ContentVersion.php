@@ -199,7 +199,7 @@ class ContentVersion extends BaseController
             return $this->formFailure($formUrl, $values);
         }
 
-        $statusId = model(ContentModel::class)->workflowStatusId(ST_SUBMITTED);
+        $statusId = model(ContentVersionModel::class)->workflowStatusId(ST_SUBMITTED);
         if ($statusId === null) {
             return $this->formFailure($formUrl, $values, 'statusUnavailable');
         }

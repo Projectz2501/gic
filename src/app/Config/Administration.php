@@ -34,6 +34,20 @@ class Administration extends BaseConfig
             'CONTENT_VERSION_ADD'  => 'Add content versions',
             'CONTENT_VERSION_EDIT' => 'Create content revisions',
         ],
+        'ARTICLE' => [
+            'ARTICLE_LIST' => 'List articles',
+            'ARTICLE_VIEW' => 'View articles',
+            'ARTICLE_ADD'  => 'Add articles',
+            'ARTICLE_EDIT' => 'Edit articles',
+        ],
+        'REVIEW' => [
+            'REVIEW_CONTENT'  => 'Review submitted content versions',
+            'REVIEW_ARTICLES' => 'Review submitted articles',
+        ],
+        'REPORT' => [
+            'REPORT_CONTENT'  => 'Review reported content versions',
+            'REPORT_ARTICLES' => 'Review reported articles',
+        ],
         'MASTERDATA' => [
             'MASTERDATA_CONTENT_TYPE_LIST'   => 'List content types',
             'MASTERDATA_CONTENT_TYPE_VIEW'   => 'View content types',

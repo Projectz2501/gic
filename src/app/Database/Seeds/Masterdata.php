@@ -19,6 +19,7 @@ class Masterdata extends Seeder
         'report_type' => [
             'AI_REVIEW'              => 'AI Review',
             'CONTENT_MANAGER_REVIEW' => 'Content Manager Review',
+            'READER_REPORT'          => 'Reader Report',
         ],
     ];
 

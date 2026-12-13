@@ -23,6 +23,11 @@ class ContentVersionModel extends Model
         'content_id', 'name', 'content', 'filesize', 'status_id', 'created_at', 'created_by',
     ];
 
+    public function workflowStatusId(string $code): ?int
+    {
+        return WorkflowStatus::id($this->db, 'content_version', $code);
+    }
+
     public function listPage(int $contentId, ?int $ownerId): array
     {
         $this->recordQuery($this->builder(), $contentId, $ownerId);

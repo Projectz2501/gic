@@ -79,6 +79,21 @@ class Validation extends BaseConfig
         'content_type_id' => ['label' => 'Content.type', 'rules' => 'required|is_natural_no_zero|max_length[10]'],
     ];
 
+    public array $readerReport = [
+        'description' => ['label' => 'Moderation.reason', 'rules' => 'required|max_length[255]'],
+    ];
+
+    public array $versionRejection = [
+        'decision'       => ['label' => 'Moderation.decision', 'rules' => 'required|in_list[reject]'],
+        'report_type_id' => ['label' => 'Moderation.reportType', 'rules' => 'required|is_natural_no_zero|max_length[10]'],
+        'description'    => ['label' => 'Moderation.reason', 'rules' => 'required|max_length[255]'],
+    ];
+
+    public array $articleForm = [
+        'title'        => ['label' => 'Article.titleField', 'rules' => 'required|max_length[150]'],
+        'composition'  => ['label' => 'Article.contents', 'rules' => 'required'],
+    ];
+
     public array $contentVersionForm = [
         'name' => ['label' => 'ContentVersion.name', 'rules' => 'required|max_length[150]'],
     ];

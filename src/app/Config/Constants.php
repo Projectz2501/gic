@@ -49,6 +49,8 @@ defined('ST_SUBMITTED') || define('ST_SUBMITTED', 'SUBMITTED');
 defined('ST_IN_REVIEW') || define('ST_IN_REVIEW', 'IN_REVIEW');
 defined('ST_REJECTED')  || define('ST_REJECTED', 'REJECTED');
 defined('ST_APPROVED')  || define('ST_APPROVED', 'APPROVED');
+defined('ST_REPORTED')  || define('ST_REPORTED', 'REPORTED');
+defined('ST_ARCHIVED')  || define('ST_ARCHIVED', 'ARCHIVED');
 
 /*
  | --------------------------------------------------------------------------

@@ -1,0 +1,50 @@
+<?= $this->extend('gic/layout') ?>
+
+<?= $this->section('content') ?>
+<article class="card gic-crud-card article-feed">
+    <div class="card-header">
+        <h1><?= esc($title) ?></h1>
+        <p class="text-body-secondary mb-0 mt-2"><?= esc($status) ?></p>
+    </div>
+    <div class="card-body">
+        <?= view('article/part', ['item' => $preview]) ?>
+        <?= $this->include('moderation/reports') ?>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Moderation.back')) ?></a>
+            <form method="post" action="<?= esc($decisionUrl, 'attr') ?>">
+                <?= csrf_field() ?>
+                <button class="btn btn-success" name="decision" value="approve" type="submit"><?= esc(lang('Moderation.approve')) ?></button>
+            </form>
+            <button type="button" class="btn btn-danger" data-show-dialog="reject-version"><?= esc(lang('Moderation.reject')) ?></button>
+        </div>
+    </div>
+</article>
+
+<dialog id="reject-version" class="article-dialog" aria-labelledby="reject-version-title"<?= $showRejection ? ' data-reopen-dialog' : '' ?>>
+    <h2 class="h5 mb-3" id="reject-version-title"><?= esc(lang('Moderation.rejectVersion')) ?></h2>
+    <form method="post" action="<?= esc($decisionUrl, 'attr') ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="decision" value="reject">
+        <?php if ($errors !== []) : ?>
+            <ul class="alert alert-danger ps-4" role="alert">
+                <?php foreach ($errors as $error) : ?><li><?= esc($error) ?></li><?php endforeach ?>
+            </ul>
+        <?php endif ?>
+        <label for="rejection-type" class="form-label"><?= esc(lang('Moderation.reportType')) ?></label>
+        <select id="rejection-type" class="form-select mb-3" name="report_type_id" required>
+            <option value=""><?= esc(lang('Moderation.chooseReportType')) ?></option>
+            <?php foreach ($types as $type) : ?>
+                <option value="<?= esc((string) $type['report_type_id'], 'attr') ?>"<?= $reportTypeId === (string) $type['report_type_id'] ? ' selected' : '' ?>><?= esc($type['name']) ?></option>
+            <?php endforeach ?>
+        </select>
+        <label for="rejection-reason" class="form-label"><?= esc(lang('Moderation.reason')) ?></label>
+        <textarea id="rejection-reason" class="form-control mb-3" name="description" rows="4" maxlength="255" required><?= esc($description) ?></textarea>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-close-dialog><?= esc(lang('Moderation.back')) ?></button>
+            <button type="submit" class="btn btn-danger"><?= esc(lang('Moderation.submit')) ?></button>
+        </div>
+    </form>
+</dialog>
+<script defer src="<?= esc($modalScript, 'attr') ?>"></script>
+<?= $this->endSection() ?>

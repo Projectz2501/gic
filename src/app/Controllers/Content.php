@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Controllers\Traits\ContentActions;
 use App\Models\ContentModel;
+use App\Models\ContentVersionModel;
 use App\Models\Masterdata\ContentTypeModel;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -19,6 +20,7 @@ class Content extends BaseController
         ContentModel::FIELD => 'Content.name',
         'type_name'         => 'Content.type',
         'status_name'       => 'Content.status',
+        'anonymous_label'   => 'Content.anonymous',
     ];
 
     public function index(): ResponseInterface
@@ -113,13 +115,14 @@ class Content extends BaseController
             'title'         => lang('Content.view'),
             'titleInCard'   => true,
             'detailFields'  => array_filter([
-                lang('Content.name')   => $record['name'],
-                lang('Content.type')   => $record['type_name'],
-                lang('Content.status') => $record['status_name'],
-                lang('Gic.created')    => $record['created_at'],
-                lang('Gic.createdBy')  => $record['created_by_name'],
-                lang('Gic.updated')    => $record['updated_at'],
-                lang('Gic.updatedBy')  => $record['updated_by_name'],
+                lang('Content.name')      => $record['name'],
+                lang('Content.type')      => $record['type_name'],
+                lang('Content.status')    => $record['status_name'],
+                lang('Content.anonymous') => $this->anonymityLabel($record),
+                lang('Gic.created')       => $record['created_at'],
+                lang('Gic.createdBy')     => $record['created_by_name'],
+                lang('Gic.updated')       => $record['updated_at'],
+                lang('Gic.updatedBy')     => $record['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
             'detailActions' => $this->actions((int) $record[ContentModel::KEY]),
             'backUrl'       => $this->backUrl(),
@@ -144,11 +147,15 @@ class Content extends BaseController
 
     private function save(string $formUrl, ?array $record): RedirectResponse
     {
+        $anonymous = $this->postedText('is_anonymous');
+        $hasAnonymousValue = in_array($anonymous, ['0', '1'], true);
         $values = [
             'name'            => trim($this->postedText('name')),
             'content_type_id' => $this->postedText('content_type_id'),
             'text'            => $this->postedText('text'),
+            'is_anonymous'    => $hasAnonymousValue ? $anonymous : (string) ($record['is_anonymous'] ?? '0'),
         ];
+
         if (! $this->validateData($values, 'contentForm')) {
             return $this->formFailure($formUrl, $values);
         }
@@ -169,15 +176,16 @@ class Content extends BaseController
         }
 
         $model = model(ContentModel::class);
-        $statusId = $model->workflowStatusId(ST_SUBMITTED);
-        if ($statusId === null) {
-            return $this->formFailure($formUrl, $values, 'statusUnavailable');
-        }
+        $statusId = $record === null ? null : model(ContentVersionModel::class)->workflowStatusId(ST_SUBMITTED);
 
         $fields = ['name' => $values['name'], 'content_type_id' => $typeId];
+        if ($record === null || $hasAnonymousValue) {
+            $fields['is_anonymous'] = (int) $values['is_anonymous'];
+        }
+
         try {
             $error = $record === null
-                ? $model->createWithVersion($fields + ['status_id' => $statusId], $payload, $typeCode, $this->actorId())
+                ? $model->createWithVersion($fields, $payload, $typeCode, $this->actorId())
                 : $model->updateWithVersion((int) $record[ContentModel::KEY], $this->ownerId('CONTENT_EDIT'), $fields, $payload, $typeCode, $statusId, $this->actorId());
         } catch (DatabaseException $exception) {
             log_message('error', 'Could not save content and its version.');
@@ -232,6 +240,7 @@ class Content extends BaseController
                 'name'            => $this->oldText('name', $record['name'] ?? ''),
                 'content_type_id' => $selectedId,
                 'text'            => $this->oldText('text'),
+                'is_anonymous'    => $this->oldText('is_anonymous', (string) ($record['is_anonymous'] ?? '0')) === '1',
             ],
             'originalTypeId'    => $record === null ? '' : (string) $record['content_type_id'],
             'contentTypes'      => array_map($this->typeOption(...), $choices),
@@ -256,12 +265,18 @@ class Content extends BaseController
     {
         foreach ($rows as &$row) {
             $id = (int) $row[ContentModel::KEY];
+            $row['anonymous_label'] = $this->anonymityLabel($row);
             $row['viewUrl'] = $this->hasGrantedResource('CONTENT_VIEW') ? url_to('content-view', $id) : null;
             $row['actions'] = $this->actions($id);
         }
         unset($row);
 
         return $rows;
+    }
+
+    private function anonymityLabel(array $record): string
+    {
+        return lang((int) $record['is_anonymous'] === 1 ? 'Content.yes' : 'Content.no');
     }
 
     private function actions(int $id): array

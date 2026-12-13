@@ -120,3 +120,82 @@ summary.gic-menu-link {
     max-height: 65vh;
     background: #101725;
 }
+
+.article-feed {
+    max-width: 52rem;
+}
+
+.article-card {
+    border-color: #dce2e9;
+    border-radius: 0.875rem;
+    overflow: hidden;
+}
+
+.article-card-header {
+    background: #fff;
+    padding: clamp(1.25rem, 3.2vw, 2.25rem);
+}
+
+.article-card-header h2 {
+    margin: 0;
+    font-size: clamp(1.65rem, 4vw, 2.7rem);
+    font-weight: 750;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.article-byline {
+    margin-top: 0.6rem;
+    color: #536176;
+    font-size: 0.95rem;
+}
+
+.article-report.btn:disabled {
+    flex: none;
+    opacity: 1;
+}
+
+.article-card-body {
+    display: grid;
+    gap: clamp(1.25rem, 3vw, 2rem);
+    padding: clamp(1.25rem, 3.2vw, 2.25rem);
+}
+
+.article-part + .article-part {
+    border-top: 1px solid #e8ecf1;
+    padding-top: clamp(1.25rem, 3vw, 2rem);
+}
+
+.article-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+}
+
+.article-caption {
+    font-size: 0.875rem;
+}
+
+.article-dialog {
+    width: min(36rem, calc(100% - 2rem));
+    max-height: 80dvh;
+    padding: 1.25rem;
+    border: 1px solid #dce2e9;
+    border-radius: 0.75rem;
+    color: inherit;
+}
+
+.article-dialog::backdrop {
+    background: rgb(24 36 58 / 55%);
+}
+
+.article-preview-text {
+    max-height: 10rem;
+    overflow: auto;
+}
+
+.article-editor-media {
+    display: block;
+    max-height: 16rem;
+    object-fit: contain;
+}

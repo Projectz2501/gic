@@ -20,6 +20,8 @@ Maintain the existing CodeIgniter MVC application. For a table-backed CRUD, run 
 
 ## Working rules
 
+- When adding a field to a table with audit and status fields, place the new field before the audit block. Keep these columns last in this order: `created_at`, `created_by`, `updated_at`, `updated_by`, `status_id`. Use explicit column placement in the migration and match it in the SQL snapshot.
+
 - Follow the [Default CRUD template](.agents/skills/ci4-crud/references/basic-crud.md) for the structure and layout of a basic CRUD. Adapt each module to its schema and current GIC contracts.
 - Render CRUD pages from `frmadd.php`, `frmedit.php`, `frmview.php` and `list.php` in the module's view directory. Each file owns its page markup. Extend `gic/layout` for the application shell.
 - Use server-side DataTables for data lists by default. Follow Users and Roles and reuse `App\Models\Traits\Datatables` and `assets/js/data-lists.js`.

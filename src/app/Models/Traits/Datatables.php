@@ -12,12 +12,18 @@ trait Datatables
     /**
      * @param array<string, mixed> $request DataTables server-side request
      * @param list<string>         $columns SQL columns in the same order as the data columns
+     * @param list<string>|null    $searchColumns Optional subset for the global search
      *
      * The prepared query must include the list scope and return one row per record.
      * Each column and the unique key come from the model.
      */
-    private function dataTablePage(BaseBuilder $query, array $request, array $columns, string $uniqueKey): array
-    {
+    private function dataTablePage(
+        BaseBuilder $query,
+        array $request,
+        array $columns,
+        string $uniqueKey,
+        ?array $searchColumns = null,
+    ): array {
         $draw = max(0, $this->dataTableInt($request['draw'] ?? null, 0));
         $start = max(0, $this->dataTableInt($request['start'] ?? null, 0));
         $length = $this->dataTableInt($request['length'] ?? null, self::DATATABLE_PAGE_LENGTH);
@@ -29,10 +35,11 @@ trait Datatables
         $search = is_array($request['search'] ?? null) ? ($request['search']['value'] ?? null) : null;
         $term = is_string($search) ? mb_substr(trim($search), 0, 100) : '';
         $filtered = $total;
+        $searchColumns ??= $columns;
 
-        if ($term !== '' && $columns !== []) {
+        if ($term !== '' && $searchColumns !== []) {
             $query->groupStart();
-            foreach ($columns as $column) {
+            foreach ($searchColumns as $column) {
                 $query->orLike($column, $term);
             }
             $query->groupEnd();

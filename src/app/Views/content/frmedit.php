@@ -58,6 +58,16 @@
                 <div id="content-media-limit" class="form-text"><?= esc(lang('Content.uploadLimit')) ?></div>
             </div>
         </div>
+        <div class="row mb-3">
+            <div class="offset-md-4 offset-xl-3 col-md-8 col-xl-6">
+                <div class="form-check">
+                    <input type="hidden" name="is_anonymous" value="0">
+                    <input id="content-is-anonymous" class="form-check-input" type="checkbox" name="is_anonymous"
+                           value="1" <?= $form_values['is_anonymous'] ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="content-is-anonymous"><?= esc(lang('Content.isAnonymous')) ?></label>
+                </div>
+            </div>
+        </div>
         <div class="row mt-3">
             <div class="offset-md-4 offset-xl-3 col-md-auto d-flex flex-wrap gap-2">
                 <a class="btn btn-outline-secondary" href="<?= esc($backUrl, 'attr') ?>"><?= esc(lang('Gic.cancel')) ?></a>

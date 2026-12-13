@@ -67,6 +67,9 @@ abstract class BaseController extends Controller
             'usersUrl'      => $this->hasAdministratorResource('USER_LIST') ? url_to('users-list') : null,
             'rolesUrl'      => $this->hasAdministratorResource('ROLE_LIST') ? url_to('roles-list') : null,
             'contentListUrl'  => $this->hasGrantedResource('CONTENT_LIST') ? url_to('content-list') : null,
+            'articleListUrl'  => $this->hasGrantedResource('ARTICLE_LIST') ? url_to('article-list') : null,
+            'articleAddUrl'   => $this->hasGrantedResource('ARTICLE_ADD') ? url_to('article-add') : null,
+            'moderationMenus' => $this->moderationMenus(),
             'masterdataLinks' => $this->masterdataLinks(),
             'masterdataOpen'  => str_starts_with($view, 'masterdata/'),
             'message'       => session()->getFlashdata('message'),
@@ -104,6 +107,25 @@ abstract class BaseController extends Controller
         }
 
         return in_array($resource, $this->grantedResources, true);
+    }
+
+    private function moderationMenus(): array
+    {
+        $menus = [];
+        foreach (['review' => 'REVIEW', 'reports' => 'REPORT'] as $route => $resource) {
+            $links = [];
+            if ($this->hasGrantedResource($resource . '_CONTENT')) {
+                $links[] = ['url' => url_to($route . '-content'), 'label' => lang('Moderation.content')];
+            }
+            if ($this->hasGrantedResource($resource . '_ARTICLES')) {
+                $links[] = ['url' => url_to($route . '-articles'), 'label' => lang('Moderation.articles')];
+            }
+            if ($links !== []) {
+                $menus[] = ['label' => lang('Moderation.' . $route), 'links' => $links];
+            }
+        }
+
+        return $menus;
     }
 
     private function masterdataLinks(): array
