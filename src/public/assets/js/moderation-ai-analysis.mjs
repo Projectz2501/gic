@@ -18,12 +18,6 @@ function pixelReader() {
     };
 }
 
-function centreCrop(readPixels, source, width, height) {
-    // The visual model resizes the short edge to 440 pixels before cropping to 384.
-    const size = Math.min(width, height) * imageSize / 440;
-    return readPixels(source, (width - size) / 2, (height - size) / 2, size);
-}
-
 async function imageSamples(blob) {
     const image = await createImageBitmap(blob);
     try {
@@ -81,12 +75,11 @@ async function videoSamples(blob) {
         }
 
         const count = Math.min(sampleLimit, Math.ceil(video.duration));
-        const readPixels = pixelReader();
         const samples = [];
         for (let index = 0; index < count; index++) {
             const position = (index + 0.5) * video.duration / count;
             await videoEvent(video, 'seeked', () => { video.currentTime = position; });
-            samples.push({ data: centreCrop(readPixels, video, video.videoWidth, video.videoHeight), position });
+            samples.push({ data: referenceImageCrop(video, imageSize), position });
         }
         return samples;
     } finally {
@@ -154,23 +147,19 @@ function showResult(output, headline, details) {
 }
 
 function showImageResult(output, labels, result, percent) {
-    const { score, referenceScore, strongest } = result;
-    const sieveFlag = score >= imageSignalThreshold;
-    const referenceFlag = referenceScore >= imageSignalThreshold;
+    const { score, strongest } = result;
     let headline = labels.imageInconclusive;
-    if (sieveFlag !== referenceFlag) {
-        headline = labels.imageDisagreement;
-    } else if (sieveFlag) {
-        headline = labels.imageAgreement;
+    if (score >= imageSignalThreshold) {
+        headline = labels.imageSignal;
     } else if (strongest.score >= imageSignalThreshold) {
         headline = labels.imageRegionalSignal;
     }
 
-    const scores = interpolate(labels.imageScores, { sieve: percent.format(score), reference: percent.format(referenceScore) });
+    const centre = interpolate(labels.imageScore, { score: percent.format(score) });
     const region = interpolate(labels.imageRegion, {
         region: labels.regions[strongest.position], peak: percent.format(strongest.score),
     });
-    showResult(output, headline, `${scores} ${region}`);
+    showResult(output, headline, `${centre} ${region}`);
 }
 
 for (const panel of document.querySelectorAll('[data-ai-analysis]')) {

@@ -1,12 +1,13 @@
 import * as ort from '../vendor/ai-detection/ort.wasm.min.mjs';
 
 const assets = new URL('../vendor/ai-detection/', import.meta.url);
+const sieveModel = 'sieve-v0.14.onnx';
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = assets.href;
 
 const loadModel = (file) => ort.InferenceSession.create(new URL(file, assets).href, { executionProviders: ['wasm'] });
 const tensor = (data, shape) => new ort.Tensor('float32', data, shape);
-const sigmoid = (logit) => 1 / (1 + Math.exp(-logit));
+const calibrateSieve = (logit) => 1 / (1 + Math.exp(-(logit + 0.2)));
 const strongestSample = (samples) => samples.reduce((highest, sample) => sample.score > highest.score ? sample : highest);
 
 async function visualLogit(model, rgba) {
@@ -29,28 +30,16 @@ async function visualLogit(model, rgba) {
 }
 
 async function measureImage([centre, alternate, ...crops]) {
-    const reference = await loadModel('image.onnx');
-    let referenceScore;
-    try {
-        referenceScore = sigmoid(await visualLogit(reference, centre.data));
-    } finally {
-        await reference.release();
-    }
-
-    const sieve = await loadModel('sieve-v0.14.onnx');
-    // Sieve v0.14 calibrates with a +0.2 bias and averages two views for borderline scores.
-    const calibrate = (logit) => sigmoid(logit + 0.2);
+    const sieve = await loadModel(sieveModel);
+    // Sieve v0.14 averages two views for borderline scores.
     const logit = await visualLogit(sieve, centre.data);
-    let score = calibrate(logit);
+    let score = calibrateSieve(logit);
     if (score >= 0.25 && score <= 0.85) {
-        score = calibrate((logit + await visualLogit(sieve, alternate.data)) / 2);
+        score = calibrateSieve((logit + await visualLogit(sieve, alternate.data)) / 2);
     }
 
-    const measured = [];
-    for (const { data, position } of crops) {
-        measured.push({ score: calibrate(await visualLogit(sieve, data)), position });
-    }
-    return { score, referenceScore, strongest: strongestSample(measured) };
+    const measured = await measureVisual(sieve, crops);
+    return { score, strongest: strongestSample(measured) };
 }
 
 async function hasSpeech(model, waveform) {
@@ -96,11 +85,10 @@ async function measureSpeech(samples) {
     return measured;
 }
 
-async function measureVisual(samples) {
-    const model = await loadModel('image.onnx');
+async function measureVisual(sieve, samples) {
     const measured = [];
     for (const { data, position } of samples) {
-        measured.push({ score: sigmoid(await visualLogit(model, data)), position });
+        measured.push({ score: calibrateSieve(await visualLogit(sieve, data)), position });
     }
     return measured;
 }
@@ -111,7 +99,9 @@ self.addEventListener('message', async ({ data: { type, samples } }) => {
             self.postMessage(await measureImage(samples));
             return;
         }
-        const measured = type === 'AUDIO' ? await measureSpeech(samples) : await measureVisual(samples);
+        const measured = type === 'AUDIO'
+            ? await measureSpeech(samples)
+            : await measureVisual(await loadModel(sieveModel), samples);
         if (measured.length === 0) {
             self.postMessage({ score: null });
             return;

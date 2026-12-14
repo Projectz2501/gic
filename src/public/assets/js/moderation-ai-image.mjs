@@ -43,7 +43,8 @@ function filterPixel(source, offset, stride, weights, target, targetOffset) {
 }
 
 export function referenceImageCrop(image, cropSize, resizeSize = 440) {
-    const { width, height } = image;
+    const width = image.videoWidth ?? image.width;
+    const height = image.videoHeight ?? image.height;
     const shortSide = Math.min(width, height);
     const columns = axisWeights(width, Math.floor(resizeSize * width / shortSide), cropSize);
     const rows = axisWeights(height, Math.floor(resizeSize * height / shortSide), cropSize);
