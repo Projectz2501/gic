@@ -41,10 +41,13 @@ class Moderation extends BaseController
 
         helper('form');
         $errors = validation_errors();
+        $preview = $this->preview($record['name'], $record['content'], url_to($queue . '-version-media', $id));
+        $canAnalyze = $preview['mediaUrl'] !== null && in_array($preview['type'], ['IMAGE', 'AUDIO', 'VIDEO'], true);
 
         return $this->renderPage('moderation/version', [
             'title' => $record['name'], 'titleInCard' => true, 'status' => LocalizedLabels::label('status', $record['status_code'], $record['status_name']),
-            'preview' => $this->preview($record['name'], $record['content'], url_to($queue . '-version-media', $id)),
+            'preview' => $preview,
+            'aiAnalysisScript' => $canAnalyze ? $this->assetUrl('assets/js/moderation-ai-analysis.mjs') : null,
             'reports' => $this->reportRows($model->reports((int) $id, false)),
             'types' => array_map(static function (array $type): array {
                 $type['name'] = LocalizedLabels::namedType('reportType', $type['code'], $type['name']);

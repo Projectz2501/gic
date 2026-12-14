@@ -27,8 +27,10 @@ ENV COMPOSER_HOME=/var/www/.composer
 COPY --from=composer_binary /usr/bin/composer /usr/local/bin/composer
 
 FROM development AS dependencies
+COPY scripts/install-ai-detection-assets.sh /tmp/install-ai-detection-assets.sh
 COPY src/ /var/www/html/
-RUN composer install --no-dev --no-interaction --prefer-dist \
+RUN bash /tmp/install-ai-detection-assets.sh /var/www/html/public/assets/vendor/ai-detection \
+    && composer install --no-dev --no-interaction --prefer-dist \
         --no-scripts --optimize-autoloader
 
 FROM base AS production

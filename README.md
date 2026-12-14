@@ -328,3 +328,9 @@ docker compose exec --user www-data app php spark db:seed UserAdministration
 ```
 
 Creating content saves a Submitted header and its first Submitted version together. Editing content or a version appends a Submitted version and keeps the previous payload. Changing the header type requires a new payload. Media is stored as Base64 in the version row. The version reader shows text and images and plays supported audio and video formats inline. Playback and downloads use the version's view permission. The upload limit is 10 MB.
+
+## AI analysis in content reviews
+
+For an existing development checkout, run `bash scripts/install-ai-detection-assets.sh` once. The normal setup and production image build run it automatically. The installer verifies the runtime and model files against pinned SHA-256 hashes. The browser loads those assets from GIC on demand and runs inference locally with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime).
+
+The **Analyse for AI** button appears on image, audio and video versions in the review and report queues. [Community Forensics](https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT) scores images and sampled video frames. [RawNetLite](https://github.com/adipiz99/rawnetlite) scores sampled speech, with [Silero VAD](https://github.com/snakers4/silero-vad) checking for speech first. Music and ambient sound are outside the voice detector's scope. The reviewer sees an advisory model score and where the strongest signal appeared. The result is displayed for the current page and approval and rejection follow the existing workflow.

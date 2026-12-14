@@ -45,4 +45,17 @@ return [
     'articlePublished'      => 'Artigo publicado.',
     'articleRestored'       => 'Revisão do artigo concluída. Foi reposto o estado anterior.',
     'articleRejected'       => 'Artigo rejeitado.',
+    'aiAnalysis' => [
+        'button'        => 'Analisar sinais de IA',
+        'advisory'      => 'A estimativa serve de apoio à revisão. A análise é feita no navegador.',
+        'working'       => 'A analisar o ficheiro…',
+        'score'         => 'Pontuação de deteção de IA: {score}',
+        'image'         => 'A pontuação baseia-se no centro da imagem. Entre os quatro recortes, o sinal mais forte surgiu no {region} ({peak}).',
+        'regions'       => ['canto superior esquerdo', 'canto superior direito', 'canto inferior esquerdo', 'canto inferior direito'],
+        'video'         => 'A pontuação é uma média dos fotogramas analisados ({count}). O sinal visual mais forte surgiu aos {time} ({peak}).',
+        'audio'         => 'A pontuação é uma média das amostras com voz detetada ({count}). O sinal mais forte surgiu na amostra a partir de {time} ({peak}).',
+        'noSpeech'      => 'Análise inconclusiva. As amostras tinham pouca fala para o modelo de voz calcular uma pontuação.',
+        'unreadable'    => 'O navegador não conseguiu ler o ficheiro para análise.',
+        'unavailable'   => 'A análise está temporariamente indisponível. Tente novamente.',
+    ],
 ];

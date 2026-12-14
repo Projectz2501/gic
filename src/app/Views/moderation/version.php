@@ -8,6 +8,19 @@
     </div>
     <div class="card-body">
         <?= view('article/part', ['item' => $preview]) ?>
+        <?php if ($aiAnalysisScript !== null) : ?>
+            <div class="mt-3" data-ai-analysis
+                 data-media-url="<?= esc($preview['mediaUrl'], 'attr') ?>"
+                 data-media-type="<?= esc($preview['type'], 'attr') ?>"
+                 data-messages="<?= esc(json_encode(lang('Moderation.aiAnalysis'), JSON_THROW_ON_ERROR), 'attr') ?>">
+                <button type="button" class="btn btn-outline-secondary" data-analyze-media>
+                    <?= esc(lang('Moderation.aiAnalysis.button')) ?>
+                </button>
+                <p class="small text-body-secondary mt-2 mb-0"><?= esc(lang('Moderation.aiAnalysis.advisory')) ?></p>
+                <div class="small mt-2" role="status" aria-atomic="true" data-analysis-result></div>
+            </div>
+            <script type="module" src="<?= esc($aiAnalysisScript, 'attr') ?>"></script>
+        <?php endif ?>
         <?= $this->include('moderation/reports') ?>
 
         <div class="d-flex flex-wrap gap-2 mt-4">

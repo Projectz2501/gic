@@ -46,4 +46,17 @@ return [
     'articlePublished'      => 'Article published.',
     'articleRestored'       => 'Article review completed and the previous status restored.',
     'articleRejected'       => 'Article rejected.',
+    'aiAnalysis' => [
+        'button'        => 'Analyse for AI',
+        'advisory'      => 'This estimate is for guidance only. The analysis runs in your browser.',
+        'working'       => 'Analysing media…',
+        'score'         => 'AI detection score: {score}',
+        'image'         => 'The score is based on the centre of the image. Among four crops, the strongest signal was in the {region} ({peak}).',
+        'regions'       => ['upper left', 'upper right', 'lower left', 'lower right'],
+        'video'         => 'The score is an average of the sampled frames ({count}). The strongest visual signal was at {time} ({peak}).',
+        'audio'         => 'The score is an average of the samples with detected speech ({count}). The strongest signal was in the sample starting at {time} ({peak}).',
+        'noSpeech'      => 'Inconclusive. The samples had too little speech for the voice detector to score them.',
+        'unreadable'    => 'This browser could not read the media for analysis.',
+        'unavailable'   => 'Analysis is temporarily unavailable. Try again.',
+    ],
 ];
