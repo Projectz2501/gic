@@ -42,11 +42,11 @@ function filterPixel(source, offset, stride, weights, target, targetOffset) {
     target[targetOffset + 3] = 255;
 }
 
-export function referenceImageCrop(image, cropSize) {
+export function referenceImageCrop(image, cropSize, resizeSize = 440) {
     const { width, height } = image;
     const shortSide = Math.min(width, height);
-    const columns = axisWeights(width, Math.floor(440 * width / shortSide), cropSize);
-    const rows = axisWeights(height, Math.floor(440 * height / shortSide), cropSize);
+    const columns = axisWeights(width, Math.floor(resizeSize * width / shortSide), cropSize);
+    const rows = axisWeights(height, Math.floor(resizeSize * height / shortSide), cropSize);
 
     // Only read the source pixels needed for the centre of the resized image.
     const left = columns[0].first;

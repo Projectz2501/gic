@@ -1,6 +1,7 @@
 import { referenceImageCrop } from './moderation-ai-image.mjs';
 
 const imageSize = 384;
+const imageSignalThreshold = 0.65;
 const sampleRate = 16000;
 const audioWindow = 3 * sampleRate;
 const sampleLimit = 5;
@@ -28,12 +29,24 @@ async function imageSamples(blob) {
     try {
         const readPixels = pixelReader();
         const { width, height } = image;
-        const size = Math.min(width, height) * 2 / 3;
+        const shortSide = Math.min(width, height);
+        const size = Math.max(1, Math.floor(shortSide * 2 / 3));
         const corners = [[0, 0], [width - size, 0], [0, height - size], [width - size, height - size]];
-        return [
+        const samples = [
             { data: referenceImageCrop(image, imageSize) },
-            ...corners.map(([x, y], position) => ({ data: readPixels(image, x, y, size), position })),
+            { data: shortSide >= imageSize
+                ? readPixels(image, Math.floor((width - imageSize) / 2), Math.floor((height - imageSize) / 2), imageSize)
+                : referenceImageCrop(image, imageSize, imageSize) },
         ];
+        for (const [position, [x, y]] of corners.entries()) {
+            const corner = await createImageBitmap(image, x, y, size, size);
+            try {
+                samples.push({ data: referenceImageCrop(corner, imageSize), position });
+            } finally {
+                corner.close();
+            }
+        }
+        return samples;
     } finally {
         image.close();
     }
@@ -102,7 +115,9 @@ async function audioSamples(blob) {
 }
 
 async function infer(type, samples) {
-    const worker = new Worker(new URL('./moderation-ai-worker.mjs', import.meta.url), { type: 'module' });
+    const workerUrl = new URL('./moderation-ai-worker.mjs', import.meta.url);
+    workerUrl.search = new URL(import.meta.url).search;
+    const worker = new Worker(workerUrl, { type: 'module' });
     let timeout;
     try {
         return await new Promise((resolve, reject) => {
@@ -127,8 +142,36 @@ async function infer(type, samples) {
 }
 
 const sampleMedia = { IMAGE: imageSamples, VIDEO: videoSamples, AUDIO: audioSamples };
-const describeResult = { IMAGE: 'image', VIDEO: 'video', AUDIO: 'audio' };
 const interpolate = (message, values) => message.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+
+function showResult(output, headline, details) {
+    const heading = document.createElement('strong');
+    heading.textContent = headline;
+    const detail = document.createElement('p');
+    detail.className = 'text-body-secondary mb-0';
+    detail.textContent = details;
+    output.replaceChildren(heading, detail);
+}
+
+function showImageResult(output, labels, result, percent) {
+    const { score, referenceScore, strongest } = result;
+    const sieveFlag = score >= imageSignalThreshold;
+    const referenceFlag = referenceScore >= imageSignalThreshold;
+    let headline = labels.imageInconclusive;
+    if (sieveFlag !== referenceFlag) {
+        headline = labels.imageDisagreement;
+    } else if (sieveFlag) {
+        headline = labels.imageAgreement;
+    } else if (strongest.score >= imageSignalThreshold) {
+        headline = labels.imageRegionalSignal;
+    }
+
+    const scores = interpolate(labels.imageScores, { sieve: percent.format(score), reference: percent.format(referenceScore) });
+    const region = interpolate(labels.imageRegion, {
+        region: labels.regions[strongest.position], peak: percent.format(strongest.score),
+    });
+    showResult(output, headline, `${scores} ${region}`);
+}
 
 for (const panel of document.querySelectorAll('[data-ai-analysis]')) {
     const { mediaUrl, mediaType, messages } = panel.dataset;
@@ -157,6 +200,10 @@ for (const panel of document.querySelectorAll('[data-ai-analysis]')) {
             }
 
             const result = await infer(mediaType, samples);
+            if (mediaType === 'IMAGE') {
+                showImageResult(output, labels, result, percent);
+                return;
+            }
             if (result.score === null) {
                 output.textContent = labels.noSpeech;
                 return;
@@ -164,17 +211,13 @@ for (const panel of document.querySelectorAll('[data-ai-analysis]')) {
 
             const { position, score } = result.strongest;
             const time = Math.floor(position);
-            const heading = document.createElement('strong');
-            heading.textContent = interpolate(labels.score, { score: percent.format(result.score) });
-            const detail = document.createElement('p');
-            detail.className = 'text-body-secondary mb-0';
-            detail.textContent = interpolate(labels[describeResult[mediaType]], {
+            const heading = interpolate(labels.score, { score: percent.format(result.score) });
+            const details = interpolate(labels[mediaType === 'VIDEO' ? 'video' : 'audio'], {
                 count: result.count,
                 peak: percent.format(score),
-                region: labels.regions[position],
                 time: `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`,
             });
-            output.replaceChildren(heading, detail);
+            showResult(output, heading, details);
         } catch (error) {
             console.warn('GIC could not complete AI analysis.', error);
             output.textContent = labels.unavailable;

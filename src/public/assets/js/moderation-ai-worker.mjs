@@ -6,8 +6,10 @@ ort.env.wasm.wasmPaths = assets.href;
 
 const loadModel = (file) => ort.InferenceSession.create(new URL(file, assets).href, { executionProviders: ['wasm'] });
 const tensor = (data, shape) => new ort.Tensor('float32', data, shape);
+const sigmoid = (logit) => 1 / (1 + Math.exp(-logit));
+const strongestSample = (samples) => samples.reduce((highest, sample) => sample.score > highest.score ? sample : highest);
 
-async function visualScore(model, rgba) {
+async function visualLogit(model, rgba) {
     const side = 384;
     const pixels = side * side;
     const means = [0.485, 0.456, 0.406];
@@ -18,9 +20,37 @@ async function visualScore(model, rgba) {
             input[channel * pixels + pixel] = (rgba[pixel * 4 + channel] / 255 - means[channel]) / deviations[channel];
         }
     }
-    const result = await model.run({ pixel_values: tensor(input, [1, 3, side, side]) });
+    const result = await model.run({ [model.inputNames[0]]: tensor(input, [1, 3, side, side]) });
     const [logit] = result[model.outputNames[0]].data;
-    return 1 / (1 + Math.exp(-logit));
+    if (!Number.isFinite(logit)) {
+        throw new Error('Invalid visual detector logit');
+    }
+    return logit;
+}
+
+async function measureImage([centre, alternate, ...crops]) {
+    const reference = await loadModel('image.onnx');
+    let referenceScore;
+    try {
+        referenceScore = sigmoid(await visualLogit(reference, centre.data));
+    } finally {
+        await reference.release();
+    }
+
+    const sieve = await loadModel('sieve-v0.14.onnx');
+    // Sieve v0.14 calibrates with a +0.2 bias and averages two views for borderline scores.
+    const calibrate = (logit) => sigmoid(logit + 0.2);
+    const logit = await visualLogit(sieve, centre.data);
+    let score = calibrate(logit);
+    if (score >= 0.25 && score <= 0.85) {
+        score = calibrate((logit + await visualLogit(sieve, alternate.data)) / 2);
+    }
+
+    const measured = [];
+    for (const { data, position } of crops) {
+        measured.push({ score: calibrate(await visualLogit(sieve, data)), position });
+    }
+    return { score, referenceScore, strongest: strongestSample(measured) };
 }
 
 async function hasSpeech(model, waveform) {
@@ -70,13 +100,17 @@ async function measureVisual(samples) {
     const model = await loadModel('image.onnx');
     const measured = [];
     for (const { data, position } of samples) {
-        measured.push({ score: await visualScore(model, data), position });
+        measured.push({ score: sigmoid(await visualLogit(model, data)), position });
     }
     return measured;
 }
 
 self.addEventListener('message', async ({ data: { type, samples } }) => {
     try {
+        if (type === 'IMAGE') {
+            self.postMessage(await measureImage(samples));
+            return;
+        }
         const measured = type === 'AUDIO' ? await measureSpeech(samples) : await measureVisual(samples);
         if (measured.length === 0) {
             self.postMessage({ score: null });
@@ -86,11 +120,8 @@ self.addEventListener('message', async ({ data: { type, samples } }) => {
             throw new Error('Invalid detector score');
         }
 
-        const evidence = type === 'IMAGE' ? measured.slice(1) : measured;
-        const strongest = evidence.reduce((highest, sample) => sample.score > highest.score ? sample : highest);
-        const score = type === 'IMAGE' ? measured[0].score
-            : measured.reduce((total, sample) => total + sample.score, 0) / measured.length;
-        self.postMessage({ score, strongest, count: measured.length });
+        const score = measured.reduce((total, sample) => total + sample.score, 0) / measured.length;
+        self.postMessage({ score, strongest: strongestSample(measured), count: measured.length });
     } catch (error) {
         self.postMessage({ error: error instanceof Error ? error.message : String(error) });
     }

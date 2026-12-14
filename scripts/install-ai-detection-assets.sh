@@ -43,6 +43,13 @@ install_asset LICENSE-community-forensics.txt \
     https://raw.githubusercontent.com/Feuerhammer/clearframe/ffbf752ae44854f3bb39c98078dd8d6352ef6344/public/THIRD_PARTY_NOTICES.txt \
     e319818659f3de72669777a1298c64ec45e051fb50d55eb220c39a977cc94c1e
 
+install_asset sieve-v0.14.onnx \
+    https://github.com/Phineas1500/sieve-ai-image-detector/releases/download/v0.14.0/w5810_best_fp16.onnx \
+    8392faaf0191c339ed76cf68861b1f4fac15da67e8669fa222e3181c59b2d748
+install_asset LICENSE-sieve.txt \
+    https://raw.githubusercontent.com/Phineas1500/sieve-ai-image-detector/e7ed6842c597c180e6512e4cd1941b5fb978da95/LICENSE \
+    ba56aeeec78fc91993c5ab19ef51405c956ab2d62b3a1d254962785df7d4ea84
+
 rawnet=https://raw.githubusercontent.com/ZapataFrame/Audio-Deepfake-Detector/ea1d63f634b79edc6fa86d48f057daa8cf9051b3
 install_asset speech.onnx "$rawnet/App/app/src/main/assets/models/rawnetlite_legacy.onnx" \
     aa8f05b5a6e37c555f2f74630d02de7068057fb246dffaae62458e49b928dccc
