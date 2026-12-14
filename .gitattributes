@@ -5,3 +5,4 @@
 *.ini text eol=lf
 *.conf text eol=lf
 Dockerfile text eol=lf
+src/public/assets/vendor/ai-detection/** -text

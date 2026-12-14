@@ -105,11 +105,13 @@ async function infer(type, samples) {
     try {
         return await new Promise((resolve, reject) => {
             timeout = setTimeout(() => reject(new Error('Inference timed out')), 90000);
-            worker.addEventListener('error', reject);
+            worker.addEventListener('error', (event) => {
+                reject(event.error ?? new Error(event.message || 'Analysis worker could not start'));
+            });
             worker.addEventListener('messageerror', reject);
             worker.addEventListener('message', ({ data }) => {
                 if (data.error) {
-                    reject(new Error('Inference failed'));
+                    reject(new Error(data.error));
                     return;
                 }
                 resolve(data);
@@ -141,7 +143,7 @@ for (const panel of document.querySelectorAll('[data-ai-analysis]')) {
                 mode: 'same-origin', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(30000),
             });
             if (!response.ok) {
-                throw new Error('Could not fetch media');
+                throw new Error(`Could not fetch review media (HTTP ${response.status})`);
             }
 
             let samples;
@@ -171,7 +173,8 @@ for (const panel of document.querySelectorAll('[data-ai-analysis]')) {
                 time: `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`,
             });
             output.replaceChildren(heading, detail);
-        } catch {
+        } catch (error) {
+            console.warn('GIC could not complete AI analysis.', error);
             output.textContent = labels.unavailable;
         } finally {
             button.disabled = false;

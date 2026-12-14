@@ -331,6 +331,6 @@ Creating content saves a Submitted header and its first Submitted version togeth
 
 ## AI analysis in content reviews
 
-For an existing development checkout, run `bash scripts/install-ai-detection-assets.sh` once. The normal setup and production image build run it automatically. The installer verifies the runtime and model files against pinned SHA-256 hashes. The browser loads those assets from GIC on demand and runs inference locally with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime).
+GIC ships the runtime and model files in `src/public/assets/vendor/ai-detection/`. The browser loads them on demand and runs inference locally with [ONNX Runtime Web](https://github.com/microsoft/onnxruntime). Maintainers can verify or restore these files using `bash scripts/install-ai-detection-assets.sh`, which checks the pinned SHA-256 hashes.
 
 The **Analyse for AI** button appears on image, audio and video versions in the review and report queues. [Community Forensics](https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT) scores images and sampled video frames. [RawNetLite](https://github.com/adipiz99/rawnetlite) scores sampled speech, with [Silero VAD](https://github.com/snakers4/silero-vad) checking for speech first. Music and ambient sound are outside the voice detector's scope. The reviewer sees an advisory model score and where the strongest signal appeared. The result is displayed for the current page and approval and rejection follow the existing workflow.

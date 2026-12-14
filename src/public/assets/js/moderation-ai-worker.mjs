@@ -91,7 +91,7 @@ self.addEventListener('message', async ({ data: { type, samples } }) => {
         const score = type === 'IMAGE' ? measured[0].score
             : measured.reduce((total, sample) => total + sample.score, 0) / measured.length;
         self.postMessage({ score, strongest, count: measured.length });
-    } catch {
-        self.postMessage({ error: true });
+    } catch (error) {
+        self.postMessage({ error: error instanceof Error ? error.message : String(error) });
     }
 });

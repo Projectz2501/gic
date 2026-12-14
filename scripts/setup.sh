@@ -38,7 +38,6 @@ else
         composer install --no-interaction --prefer-dist
 fi
 
-bash scripts/install-ai-detection-assets.sh
 mkdir -p src/writable/{cache,debugbar,logs,session,uploads}
 docker compose up -d --wait --wait-timeout 240
 docker compose exec -T --user www-data app php spark migrate --all
