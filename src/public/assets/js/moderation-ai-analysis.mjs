@@ -1,3 +1,5 @@
+import { referenceImageCrop } from './moderation-ai-image.mjs';
+
 const imageSize = 384;
 const sampleRate = 16000;
 const audioWindow = 3 * sampleRate;
@@ -29,7 +31,7 @@ async function imageSamples(blob) {
         const size = Math.min(width, height) * 2 / 3;
         const corners = [[0, 0], [width - size, 0], [0, height - size], [width - size, height - size]];
         return [
-            { data: centreCrop(readPixels, image, width, height) },
+            { data: referenceImageCrop(image, imageSize) },
             ...corners.map(([x, y], position) => ({ data: readPixels(image, x, y, size), position })),
         ];
     } finally {
