@@ -14,21 +14,9 @@
                 </div>
             <?php endforeach ?>
         </dl>
-        <div class="d-flex flex-wrap gap-2 mt-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
             <?= $this->include('gic/back_button') ?>
-            <?php if ($detailActions['editUrl'] !== null || $detailActions['deleteUrl'] !== null) : ?>
-                <div class="d-flex flex-wrap gap-2">
-                    <?php if ($detailActions['editUrl'] !== null) : ?>
-                        <a class="btn btn-outline-primary" href="<?= esc($detailActions['editUrl'], 'attr') ?>"><?= esc($detailActions['editLabel']) ?></a>
-                    <?php endif ?>
-                    <?php if ($detailActions['deleteUrl'] !== null) : ?>
-                        <form action="<?= esc($detailActions['deleteUrl'], 'attr') ?>" method="post">
-                            <?= csrf_field() ?>
-                            <button type="submit" class="btn btn-outline-danger"><?= esc($detailActions['deleteLabel']) ?></button>
-                        </form>
-                    <?php endif ?>
-                </div>
-            <?php endif ?>
+            <?= view('gic/crud/actions', ['actions' => $detailActions]) ?>
         </div>
     </div>
 </div>

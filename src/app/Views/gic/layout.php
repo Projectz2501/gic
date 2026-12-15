@@ -71,6 +71,19 @@
         </dialog>
     <?php endif ?>
     <main class="gic-main" id="main-content">
+        <?php if ($breadcrumbs !== []) : ?>
+            <nav aria-label="<?= esc(lang('Gic.breadcrumb'), 'attr') ?>">
+                <ol class="breadcrumb small gic-breadcrumb mb-3">
+                    <?php foreach ($breadcrumbs as $crumb) : ?>
+                        <?php if ($crumb['url'] !== null) : ?>
+                            <li class="breadcrumb-item"><a href="<?= esc($crumb['url'], 'attr') ?>"><?= esc($crumb['label']) ?></a></li>
+                        <?php else : ?>
+                            <li class="breadcrumb-item active" aria-current="page"><?= esc($crumb['label']) ?></li>
+                        <?php endif ?>
+                    <?php endforeach ?>
+                </ol>
+            </nav>
+        <?php endif ?>
         <?php if (! $titleInCard) : ?>
             <h1><?= esc($title) ?></h1>
         <?php endif ?>

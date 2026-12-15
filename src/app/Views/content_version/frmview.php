@@ -31,14 +31,12 @@
                 <p class="form-text"><?= esc(lang('ContentVersion.playbackFallback')) ?></p>
             <?php endif ?>
         <?php endif ?>
-        <div class="d-flex flex-wrap gap-2 mt-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
             <?= $this->include('gic/back_button') ?>
-            <?php if ($downloadUrl !== null) : ?>
-                <a class="btn btn-outline-primary" href="<?= esc($downloadUrl, 'attr') ?>"><?= esc(lang('ContentVersion.download')) ?></a>
-            <?php endif ?>
-            <?php if ($detailActions['editUrl'] !== null) : ?>
-                <a class="btn btn-outline-primary" href="<?= esc($detailActions['editUrl'], 'attr') ?>"><?= esc($detailActions['editLabel']) ?></a>
-            <?php endif ?>
+            <?= view('gic/crud/actions', ['actions' => $detailActions + [
+                'downloadUrl' => $downloadUrl,
+                'downloadLabel' => lang('ContentVersion.download'),
+            ]]) ?>
         </div>
     </div>
 </div>

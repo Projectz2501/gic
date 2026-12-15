@@ -20,9 +20,9 @@
         <input id="password" name="password" type="password" class="form-control"
                autocomplete="current-password" required>
     </div>
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
         <?= $this->include('gic/back_button') ?>
-        <button class="btn btn-primary" type="submit"><?= esc(lang('Gic.signIn')) ?></button>
+        <button class="btn btn-success ms-auto" type="submit"><?= esc(lang('Gic.signIn')) ?></button>
     </div>
 </form>
 <?= $this->endSection() ?>

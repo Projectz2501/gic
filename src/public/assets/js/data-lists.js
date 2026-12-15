@@ -7,18 +7,13 @@ function listColumn(header) {
         return { data: field, orderable: false, searchable: false };
     }
 
-    if (header.hasAttribute('data-record-link')) {
+    if (header.hasAttribute('data-record-name')) {
         return {
             data: field,
-            render(value, type, row) {
-                if (type !== 'display' || !row.viewUrl) {
-                    return type === 'display' ? textRenderer.display(value) : value;
-                }
-
-                const link = document.createElement('a');
-                link.href = row.viewUrl;
-                link.textContent = value;
-                return link;
+            render: textRenderer,
+            cellType: 'th',
+            createdCell(cell) {
+                cell.scope = 'row';
             },
         };
     }
@@ -48,11 +43,11 @@ for (const list of document.querySelectorAll('[data-datatable-list]')) {
             row.setAttribute('role', 'row');
             Array.from(row.cells).forEach((cell, index) => {
                 const header = headers[index];
-                const recordLink = header.hasAttribute('data-record-link');
+                const recordName = header.hasAttribute('data-record-name');
                 const actions = header.dataset.field === 'actions';
-                cell.setAttribute('role', recordLink ? 'rowheader' : 'cell');
-                cell.classList.add(recordLink ? 'gic-content-name' : actions ? 'gic-content-actions' : 'gic-content-meta');
-                if (!recordLink && !actions) {
+                cell.setAttribute('role', recordName ? 'rowheader' : 'cell');
+                cell.classList.add(recordName ? 'gic-content-name' : actions ? 'gic-content-actions' : 'gic-content-meta');
+                if (!recordName && !actions) {
                     cell.dataset.mobileLabel = header.textContent.trim();
                 }
             });

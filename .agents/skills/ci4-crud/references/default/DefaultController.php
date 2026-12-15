@@ -39,10 +39,10 @@ class DefaultController extends BaseController
             'title'            => $this->text('title'),
             'rows'             => $rows,
             'listColumns'      => [DefaultModel::FIELD => $this->text('field')],
-            'recordLinkColumn' => DefaultModel::FIELD,
+            'recordNameColumn' => DefaultModel::FIELD,
             'addUrl'           => $this->allowed('ADD') ? $this->url('add') : null,
             'addLabel'         => $this->text('add'),
-            'showActions'      => $this->allowed('EDIT') || $this->allowed('DELETE'),
+            'showActions'      => $this->allowed('VIEW') || $this->allowed('EDIT') || $this->allowed('DELETE'),
             'emptyMessage'     => $this->text('empty'),
             'pagination'       => $pager->links(),
             'dataTableUrl'     => $this->url('data'),
@@ -61,8 +61,7 @@ class DefaultController extends BaseController
         $table = model(DefaultModel::class)->tableData($this->request->getGet());
         $table['data'] = array_map(static fn (array $row): array => [
             DefaultModel::FIELD => $row[DefaultModel::FIELD],
-            'viewUrl'           => $row['viewUrl'],
-            'actions'           => view('gic/crud/actions', $row['actions']),
+            'actions'           => view('gic/crud/actions', ['actions' => $row['actions']]),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
@@ -95,7 +94,6 @@ class DefaultController extends BaseController
             'detailFields'  => [$this->text('field') => $record[DefaultModel::FIELD]],
             'detailActions' => $this->actions($id),
             'backUrl'       => $this->backUrl(),
-            'backLabel'     => $this->text('back'),
         ]);
     }
 
@@ -199,8 +197,9 @@ class DefaultController extends BaseController
     {
         foreach ($rows as &$row) {
             $id = (int) $row[DefaultModel::KEY];
-            $row['viewUrl'] = $this->allowed('VIEW') ? $this->url('view', $id) : null;
-            $row['actions'] = $this->actions($id);
+            $row['actions'] = [
+                'viewUrl' => $this->allowed('VIEW') ? $this->url('view', $id) : null,
+            ] + $this->actions($id);
         }
         unset($row);
 

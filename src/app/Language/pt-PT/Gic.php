@@ -6,6 +6,7 @@ return [
     'english'            => 'Inglês',
     'brand'              => 'GIC',
     'navigation'         => 'Navegação do site',
+    'breadcrumb'         => 'Percurso de navegação',
     'content'            => 'Conteúdos',
     'feed'               => 'Publicações',
     'workspace'          => 'Área de trabalho',
@@ -35,6 +36,7 @@ return [
     'updated'            => 'Atualizado em',
     'updatedBy'          => 'Atualizado por',
     'actions'            => 'Ações',
+    'view'               => 'Ver',
     'back'               => 'Voltar',
     'cancel'             => 'Cancelar',
 ];

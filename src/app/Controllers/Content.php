@@ -43,10 +43,11 @@ class Content extends BaseController
             'title'            => lang('Gic.contentLibrary'),
             'rows'             => $rows,
             'listColumns'      => array_map('lang', self::LIST_COLUMNS),
-            'recordLinkColumn' => ContentModel::FIELD,
+            'recordNameColumn' => ContentModel::FIELD,
             'addUrl'           => $this->hasGrantedResource('CONTENT_ADD') ? url_to('content-add') : null,
             'addLabel'         => lang('Content.add'),
-            'showActions'      => $this->hasGrantedResource('CONTENT_EDIT') || $this->hasGrantedResource('CONTENT_VERSION_LIST'),
+            'showActions'      => $this->hasGrantedResource('CONTENT_VIEW') || $this->hasGrantedResource('CONTENT_EDIT')
+                || $this->hasGrantedResource('CONTENT_VERSION_LIST'),
             'emptyMessage'     => lang('Content.empty'),
             'pagination'       => $pager->links(),
             'dataTableUrl'     => url_to('content-data'),
@@ -62,8 +63,7 @@ class Content extends BaseController
 
         $table = model(ContentModel::class)->tableData($this->request->getGet(), $this->ownerId('CONTENT_LIST'));
         $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
-            'viewUrl' => $row['viewUrl'],
-            'actions' => view('content/list_actions', $row['actions']),
+            'actions' => view('gic/crud/actions', ['actions' => $row['actions']]),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
@@ -114,6 +114,7 @@ class Content extends BaseController
 
         return $this->renderPage('content/frmview', [
             'title'         => lang('Content.view'),
+            'breadcrumbTitle' => $record['name'],
             'titleInCard'   => true,
             'detailFields'  => array_filter([
                 lang('Content.name')      => $record['name'],
@@ -125,7 +126,7 @@ class Content extends BaseController
                 lang('Gic.updated')       => LocalizedLabels::date($record['updated_at']),
                 lang('Gic.updatedBy')     => $record['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
-            'detailActions' => $this->actions((int) $record[ContentModel::KEY]),
+            'detailActions' => $this->actions($record),
             'backUrl'       => $this->backUrl(),
         ]);
     }
@@ -268,8 +269,8 @@ class Content extends BaseController
             $row['type_name'] = LocalizedLabels::namedType('contentType', $row['type_code'], $row['type_name']);
             $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
             $row['anonymous_label'] = $this->anonymityLabel($row);
-            $row['viewUrl'] = $this->hasGrantedResource('CONTENT_VIEW') ? url_to('content-view', $id) : null;
-            $row['actions'] = $this->actions($id);
+            $row['actions'] = ['viewUrl' => $this->canAccessRecord('CONTENT_VIEW', (int) $row['created_by'])
+                ? url_to('content-view', $id) : null] + $this->actions($row);
         }
         unset($row);
 
@@ -281,12 +282,15 @@ class Content extends BaseController
         return lang((int) $record['is_anonymous'] === 1 ? 'Content.yes' : 'Content.no');
     }
 
-    private function actions(int $id): array
+    private function actions(array $record): array
     {
+        $id = (int) $record[ContentModel::KEY];
+        $createdBy = (int) $record['created_by'];
+
         return [
-            'relatedUrl'   => $this->hasGrantedResource('CONTENT_VERSION_LIST') ? url_to('content-version-list', $id) : null,
+            'relatedUrl'   => $this->canAccessRecord('CONTENT_VERSION_LIST', $createdBy) ? url_to('content-version-list', $id) : null,
             'relatedLabel' => lang('Content.versions'),
-            'editUrl'      => $this->hasGrantedResource('CONTENT_EDIT') ? url_to('content-edit', $id) : null,
+            'editUrl'      => $this->canAccessRecord('CONTENT_EDIT', $createdBy) ? url_to('content-edit', $id) : null,
             'editLabel'    => lang('Content.edit'),
             'deleteUrl'    => null,
         ];

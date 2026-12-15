@@ -23,13 +23,15 @@
         <?php endif ?>
         <?= $this->include('moderation/reports') ?>
 
-        <div class="d-flex flex-wrap gap-2 mt-4">
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-4">
             <?= $this->include('gic/back_button') ?>
-            <form method="post" action="<?= esc($decisionUrl, 'attr') ?>">
-                <?= csrf_field() ?>
-                <button class="btn btn-success" name="decision" value="approve" type="submit"><?= esc(lang('Moderation.approve')) ?></button>
-            </form>
-            <button type="button" class="btn btn-danger" data-show-dialog="reject-version"><?= esc(lang('Moderation.reject')) ?></button>
+            <div class="ms-auto d-flex flex-wrap justify-content-end align-items-center gap-2">
+                <button type="button" class="btn btn-danger" data-show-dialog="reject-version"><?= esc(lang('Moderation.reject')) ?></button>
+                <form method="post" action="<?= esc($decisionUrl, 'attr') ?>">
+                    <?= csrf_field() ?>
+                    <button class="btn btn-success" name="decision" value="approve" type="submit"><?= esc(lang('Moderation.approve')) ?></button>
+                </form>
+            </div>
         </div>
     </div>
 </article>
@@ -53,9 +55,9 @@
         </select>
         <label for="rejection-reason" class="form-label"><?= esc(lang('Moderation.reason')) ?></label>
         <textarea id="rejection-reason" class="form-control mb-3" name="description" rows="4" maxlength="255" required><?= esc($description) ?></textarea>
-        <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-secondary" data-close-dialog><?= esc(lang('Moderation.back')) ?></button>
-            <button type="submit" class="btn btn-danger"><?= esc(lang('Moderation.submit')) ?></button>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn gic-page-back" data-close-dialog><?= esc(lang('Moderation.back')) ?></button>
+            <button type="submit" class="btn btn-danger ms-auto"><?= esc(lang('Moderation.reject')) ?></button>
         </div>
     </form>
 </dialog>

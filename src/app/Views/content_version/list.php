@@ -15,7 +15,7 @@
             <thead class="table-light">
                 <tr>
                     <?php foreach ($listColumns as $field => $label) : ?>
-                        <th scope="col" data-field="<?= esc($field, 'attr') ?>"<?= $field === $recordLinkColumn ? ' data-record-link' : '' ?>><?= esc($label) ?></th>
+                        <th scope="col" data-field="<?= esc($field, 'attr') ?>"<?= $field === $recordNameColumn ? ' data-record-name' : '' ?>><?= esc($label) ?></th>
                     <?php endforeach ?>
                     <?php if ($showActions) : ?>
                         <th scope="col" data-field="actions"><?= esc(lang('Gic.actions')) ?></th>
@@ -26,25 +26,14 @@
                 <?php foreach ($rows as $row) : ?>
                     <tr>
                         <?php foreach ($listColumns as $field => $label) : ?>
-                            <?php if ($field === $recordLinkColumn) : ?>
-                                <th scope="row">
-                                    <?php if ($row['viewUrl'] !== null) : ?>
-                                        <a href="<?= esc($row['viewUrl'], 'attr') ?>"><?= esc($row[$field]) ?></a>
-                                    <?php else : ?>
-                                        <?= esc($row[$field]) ?>
-                                    <?php endif ?>
-                                </th>
+                            <?php if ($field === $recordNameColumn) : ?>
+                                <th scope="row"><?= esc($row[$field]) ?></th>
                             <?php else : ?>
                                 <td><?= esc($row[$field]) ?></td>
                             <?php endif ?>
                         <?php endforeach ?>
                         <?php if ($showActions) : ?>
-                            <td>
-                                <?php $actions = $row['actions']; ?>
-                                <?php if ($actions['editUrl'] !== null) : ?>
-                                    <a class="btn btn-outline-primary" href="<?= esc($actions['editUrl'], 'attr') ?>"><?= esc($actions['editLabel']) ?></a>
-                                <?php endif ?>
-                            </td>
+                            <td><?= view('gic/crud/actions', ['actions' => $row['actions']]) ?></td>
                         <?php endif ?>
                     </tr>
                 <?php endforeach ?>

@@ -7,6 +7,8 @@
     --gic-white: #fff;
     --gic-line: #dce5e4;
     --gic-muted: #4b626e;
+    --gic-green: #2d6549;
+    --gic-green-dark: #234f39;
     --gic-danger: #a52e3e;
     --gic-radius: 0.875rem;
     --bs-body-color: var(--gic-navy);
@@ -44,13 +46,55 @@
     margin-inline: auto;
 }
 
+.gic-breadcrumb .breadcrumb-item {
+    overflow-wrap: anywhere;
+}
+
 .gic-page-back {
+    --bs-btn-color: var(--gic-white);
+    --bs-btn-bg: var(--gic-muted);
+    --bs-btn-border-color: var(--gic-muted);
+    --bs-btn-hover-color: var(--gic-muted);
+    --bs-btn-hover-bg: var(--gic-white);
+    --bs-btn-hover-border-color: var(--gic-muted);
+    --bs-btn-active-color: var(--gic-muted);
+    --bs-btn-active-bg: var(--gic-white);
+    --bs-btn-active-border-color: var(--gic-muted);
+    --bs-btn-focus-shadow-rgb: 75, 98, 110;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     min-height: 2.75rem;
     font-weight: 650;
 }
+
+/* Eye, pencil, layers, download, trash and archive from Bootstrap Icons 1.13.1 (MIT). */
+@font-face {
+    font-family: "GIC actions";
+    src: url("../fonts/gic-actions.woff") format("woff");
+    font-display: block;
+}
+
+.gic-icon-button {
+    display: inline-grid;
+    width: 2.75rem;
+    min-height: 2.75rem;
+    place-items: center;
+    padding: 0.375rem;
+}
+
+.gic-action-icon {
+    font-family: "GIC actions";
+    font-size: 1.125rem;
+    line-height: 1;
+}
+
+.gic-icon-view::before { content: "\f341"; }
+.gic-icon-edit::before { content: "\f4cb"; }
+.gic-icon-versions::before { content: "\f45b"; }
+.gic-icon-download::before { content: "\f30a"; }
+.gic-icon-delete::before { content: "\f78b"; }
+.gic-icon-archive::before { content: "\f10d"; }
 
 .gic-main h1 {
     margin: 0 0 1.5rem;
@@ -270,8 +314,7 @@ summary.gic-menu-link {
 
 .gic-mobile-header,
 .gic-navigation-drawer,
-.gic-mobile-sort,
-.gic-content-more {
+.gic-mobile-sort {
     display: none;
 }
 
@@ -309,8 +352,7 @@ summary.gic-menu-link {
     font-size: 1.35rem;
 }
 
-.btn-primary,
-.btn-success {
+.btn-primary {
     --bs-btn-color: #fff;
     --bs-btn-bg: var(--gic-teal);
     --bs-btn-border-color: var(--gic-teal);
@@ -319,6 +361,19 @@ summary.gic-menu-link {
     --bs-btn-active-bg: var(--gic-navy);
     --bs-btn-active-border-color: var(--gic-navy);
     --bs-btn-focus-shadow-rgb: 41, 99, 116;
+    --bs-btn-disabled-bg: var(--gic-muted);
+    --bs-btn-disabled-border-color: var(--gic-muted);
+}
+
+.btn-success {
+    --bs-btn-color: var(--gic-white);
+    --bs-btn-bg: var(--gic-green);
+    --bs-btn-border-color: var(--gic-green);
+    --bs-btn-hover-bg: var(--gic-green-dark);
+    --bs-btn-hover-border-color: var(--gic-green-dark);
+    --bs-btn-active-bg: var(--gic-green-dark);
+    --bs-btn-active-border-color: var(--gic-green-dark);
+    --bs-btn-focus-shadow-rgb: 45, 101, 73;
     --bs-btn-disabled-bg: var(--gic-muted);
     --bs-btn-disabled-border-color: var(--gic-muted);
 }
@@ -632,25 +687,6 @@ body:has(.article-image-dialog[open]) {
     color: var(--gic-muted);
 }
 
-.gic-queue-list .list-group-item {
-    padding: 0;
-}
-
-.gic-queue-link {
-    display: block;
-    min-height: 2.75rem;
-    padding: 0.85rem 1rem;
-    color: var(--gic-navy);
-    text-decoration: none;
-    overflow-wrap: anywhere;
-}
-
-.gic-queue-link:hover,
-.gic-queue-link:focus-visible {
-    background: #eff5f3;
-    color: var(--gic-navy);
-}
-
 .gic-visibility-status {
     display: inline-block;
     padding: 0.3rem 0.55rem;
@@ -810,38 +846,6 @@ body:has(.article-image-dialog[open]) {
         color: var(--gic-muted);
         font-size: 0.82rem;
         content: attr(data-mobile-label);
-    }
-
-    .gic-content-actions-desktop {
-        display: none !important;
-    }
-
-    .gic-content-more {
-        display: block;
-    }
-
-    .gic-content-more summary {
-        width: fit-content;
-        min-height: 2.75rem;
-        padding: 0.55rem 0.75rem;
-        border: 1px solid var(--gic-line);
-        border-radius: 0.45rem;
-        color: var(--gic-teal);
-        cursor: pointer;
-    }
-
-    .gic-content-more-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.25rem 0.75rem;
-        padding: 0;
-        margin: 0;
-        list-style: none;
-    }
-
-    .gic-content-more-links a {
-        display: block;
-        padding-block: 0.55rem;
     }
 
     .article-editor-toolbar {

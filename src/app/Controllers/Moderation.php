@@ -17,6 +17,15 @@ class Moderation extends BaseController
 {
     use ContentActions;
 
+    public function index(string $queue): ResponseInterface
+    {
+        if ($this->hasGrantedResource($this->resource($queue, false))) {
+            return redirect()->route($queue . '-content');
+        }
+
+        return $this->denyUnlessAllowed($this->resource($queue, true)) ?? redirect()->route($queue . '-articles');
+    }
+
     public function content(string $queue): ResponseInterface
     {
         return $this->listing($queue, false);
@@ -248,7 +257,7 @@ class Moderation extends BaseController
         $route = $queue . ($articles ? '-article' : '-version');
         foreach ($data['rows'] as &$row) {
             $row['created_at'] = LocalizedLabels::date($row['created_at']);
-            $row['url'] = url_to($route, $row['id']);
+            $row['actions'] = ['viewUrl' => url_to($route, $row['id'])];
             $row['visibility'] = $articles && $queue === 'reports' ? $this->articleVisibility($row) : null;
         }
         unset($row);

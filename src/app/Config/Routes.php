@@ -48,7 +48,7 @@ $routes->post('masterdata/report_type/edit/(:num)', 'Masterdata\\ReportType::edi
 $routes->post('masterdata/report_type/delete/(:num)', 'Masterdata\\ReportType::delete/$1', ['as' => 'masterdata-report-type-delete', 'filter' => 'csrf']);
 
 
-$routes->get('content', 'Content::index');
+$routes->get('content', 'Content::index', ['as' => 'content-index']);
 $routes->get('content/list', 'Content::list', ['as' => 'content-list']);
 $routes->get('content/ajax_list', 'Content::ajax_list', ['as' => 'content-data']);
 $routes->get('content/ajax_select_content_type', 'Content::ajax_select_content_type', ['as' => 'content-type-select']);
@@ -70,6 +70,7 @@ $routes->match(['GET', 'HEAD'], 'content/(:num)/versions/media/(:num)', 'Content
 $routes->get('content/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['as' => 'content-version-edit']);
 $routes->post('content/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['filter' => 'csrf']);
 
+$routes->get('article', 'Article::index');
 $routes->get('article/list', 'Article::list', ['as' => 'article-list']);
 $routes->get('article/add', 'Article::add', ['as' => 'article-add']);
 $routes->post('article/add', 'Article::add', ['filter' => 'csrf']);
@@ -86,6 +87,7 @@ $routes->match(['GET', 'HEAD'], 'articles/(:num)/media/(:num)', 'Article::feedMe
 $routes->post('articles/(:num)/report', 'Moderation::submitReport/$1', ['as' => 'article-report', 'filter' => 'csrf']);
 
 foreach (['review', 'reports'] as $queue) {
+    $routes->get($queue, 'Moderation::index/' . $queue);
     $routes->get($queue . '/content', 'Moderation::content/' . $queue, ['as' => $queue . '-content']);
     $routes->get($queue . '/content/(:num)', 'Moderation::version/' . $queue . '/$1', ['as' => $queue . '-version']);
     $routes->post($queue . '/content/(:num)/decision', 'Moderation::versionDecision/' . $queue . '/$1',

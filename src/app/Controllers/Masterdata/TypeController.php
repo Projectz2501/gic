@@ -38,10 +38,10 @@ abstract class TypeController extends BaseController
             'title'            => $this->text('title'),
             'rows'             => $rows,
             'listColumns'      => array_map('lang', self::LIST_COLUMNS),
-            'recordLinkColumn' => TypeModel::FIELD,
+            'recordNameColumn' => TypeModel::FIELD,
             'addUrl'           => $this->allowed('ADD') ? $this->url('add') : null,
             'addLabel'         => $this->text('add'),
-            'showActions'      => $this->allowed('EDIT') || $this->allowed('DELETE'),
+            'showActions'      => $this->allowed('VIEW') || $this->allowed('EDIT') || $this->allowed('DELETE'),
             'emptyMessage'     => $this->text('empty'),
             'pagination'       => $pager->links(),
             'dataTableUrl'     => $this->url('data'),
@@ -59,8 +59,7 @@ abstract class TypeController extends BaseController
 
         $table = $this->typeModel()->tableData($this->request->getGet());
         $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
-            'viewUrl' => $row['viewUrl'],
-            'actions' => view('gic/crud/actions', $row['actions']),
+            'actions' => view('gic/crud/actions', ['actions' => $row['actions']]),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
@@ -87,12 +86,14 @@ abstract class TypeController extends BaseController
         }
 
         $record = $this->findRecord($id);
+        $name = LocalizedLabels::namedType(lcfirst(static::LANGUAGE), $record['code'], $record['name']);
 
         return $this->renderPage(static::VIEWS . '/frmview', [
             'title'         => $this->text('view'),
+            'breadcrumbTitle' => $name,
             'titleInCard'   => true,
             'detailFields'  => array_filter([
-                lang('Masterdata.name')   => LocalizedLabels::namedType(lcfirst(static::LANGUAGE), $record['code'], $record['name']),
+                lang('Masterdata.name')   => $name,
                 lang('Masterdata.code')   => $record['code'],
                 lang('Masterdata.status') => LocalizedLabels::label('status', $record['status_code'], $record['status_name']),
                 lang('Gic.created')       => LocalizedLabels::date($record['created_at']),
@@ -232,8 +233,8 @@ abstract class TypeController extends BaseController
         foreach ($rows as &$row) {
             $row['name'] = LocalizedLabels::namedType(lcfirst(static::LANGUAGE), $row['code'], $row['name']);
             $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
-            $row['viewUrl'] = $this->allowed('VIEW') ? $this->url('view', (int) $row[$model::KEY]) : null;
-            $row['actions'] = $this->actions($row);
+            $row['actions'] = ['viewUrl' => $this->allowed('VIEW') ? $this->url('view', (int) $row[$model::KEY]) : null]
+                + $this->actions($row);
         }
         unset($row);
 
@@ -251,6 +252,7 @@ abstract class TypeController extends BaseController
             'deleteUrl'   => $editable && $this->allowed('DELETE') ? $this->url('delete', $id) : null,
             'editLabel'   => $this->text('edit'),
             'deleteLabel' => lang('Masterdata.archive'),
+            'deleteIcon'  => 'archive',
         ];
     }
 

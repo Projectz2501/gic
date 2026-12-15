@@ -6,6 +6,7 @@ return [
     'english'            => 'English',
     'brand'              => 'GIC',
     'navigation'         => 'Site navigation',
+    'breadcrumb'         => 'Breadcrumb',
     'content'            => 'Content',
     'feed'               => 'Feed',
     'workspace'          => 'Workspace',
@@ -35,6 +36,7 @@ return [
     'updated'            => 'Updated',
     'updatedBy'          => 'Updated by',
     'actions'            => 'Actions',
+    'view'               => 'View',
     'back'               => 'Back',
     'cancel'             => 'Cancel',
 ];

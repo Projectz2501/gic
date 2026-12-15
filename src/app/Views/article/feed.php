@@ -51,9 +51,9 @@
                 <label class="form-label" for="report-reason-<?= esc((string) $card['id'], 'attr') ?>"><?= esc(lang('Moderation.reason')) ?></label>
                 <textarea class="form-control mb-3" id="report-reason-<?= esc((string) $card['id'], 'attr') ?>"
                           name="description" rows="4" maxlength="255" required><?= esc($card['reportDescription']) ?></textarea>
-                <div class="article-dialog-actions d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-outline-secondary" data-close-dialog><?= esc(lang('Moderation.back')) ?></button>
-                    <button type="submit" class="btn btn-danger"><?= esc(lang('Moderation.submit')) ?></button>
+                <div class="article-dialog-actions d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" class="btn gic-page-back" data-close-dialog><?= esc(lang('Moderation.back')) ?></button>
+                    <button type="submit" class="btn btn-success ms-auto"><?= esc(lang('Moderation.submit')) ?></button>
                 </div>
             </form>
         </dialog>
@@ -64,7 +64,7 @@
         aria-label="<?= esc(lang('Article.imagePreview'), 'attr') ?>">
     <img alt="">
     <div class="article-image-dialog-actions">
-        <button type="button" class="btn btn-outline-primary" data-close-dialog autofocus><?= esc(lang('Article.back')) ?></button>
+        <button type="button" class="btn gic-page-back" data-close-dialog autofocus><?= esc(lang('Article.back')) ?></button>
     </div>
 </dialog>
 <?= $this->endSection() ?>
