@@ -21,6 +21,12 @@ trait ContentActions
         return $this->hasAdministratorResource($resource) ? null : $this->actorId();
     }
 
+    private function canAccessRecord(string $resource, int $createdBy): bool
+    {
+        return $this->hasGrantedResource($resource)
+            && ($createdBy === $this->actorId() || $this->hasAdministratorResource($resource));
+    }
+
     private function routeId(string $id): int
     {
         $key = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 4294967295]]);

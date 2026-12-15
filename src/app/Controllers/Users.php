@@ -54,10 +54,10 @@ class Users extends BaseController
             'title'            => $this->text('title'),
             'rows'             => $users,
             'listColumns'      => array_map('lang', self::LIST_COLUMNS),
-            'recordLinkColumn' => UserModel::FIELD,
+            'recordNameColumn' => UserModel::FIELD,
             'addUrl'           => $this->allowed('ADD') ? $this->url('add') : null,
             'addLabel'         => $this->text('add'),
-            'showActions'      => $this->allowed('EDIT') || $this->allowed('DELETE'),
+            'showActions'      => $this->allowed('VIEW') || $this->allowed('EDIT') || $this->allowed('DELETE'),
             'emptyMessage'     => $this->text('empty'),
             'pagination'      => $pager->links(),
             'dataTableUrl'     => $this->url('data'),
@@ -75,8 +75,7 @@ class Users extends BaseController
 
         $table = model(UserModel::class)->tableData($this->request->getGet());
         $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
-            'viewUrl' => $row['viewUrl'],
-            'actions' => view('gic/crud/actions', $row['actions']),
+            'actions' => view('gic/crud/actions', ['actions' => $row['actions']]),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
@@ -106,6 +105,7 @@ class Users extends BaseController
 
         return $this->renderPage(self::VIEWS . '/frmview', [
             'title'         => $this->text('view'),
+            'breadcrumbTitle' => $user['name'],
             'titleInCard'   => true,
             'detailFields'  => array_filter([
                 lang('Gic.username') => $user[UserModel::FIELD],
@@ -306,8 +306,8 @@ class Users extends BaseController
         foreach ($users as &$user) {
             $user['role_name'] = LocalizedLabels::label('role', $user['role_name'], $user['role_name']);
             $user['status_name'] = LocalizedLabels::label('status', $user['status_code'], $user['status_name']);
-            $user['viewUrl'] = $canView ? $this->url('view', (int) $user[UserModel::KEY]) : null;
-            $user['actions'] = $this->actions($user);
+            $user['actions'] = ['viewUrl' => $canView ? $this->url('view', (int) $user[UserModel::KEY]) : null]
+                + $this->actions($user);
         }
         unset($user);
 

@@ -10,17 +10,11 @@
     <div class="list-group mb-3">
         <?php foreach ($rows as $row) : ?>
             <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <div>
-                    <?php if ($row['viewUrl'] !== null) : ?>
-                        <a class="fw-semibold" href="<?= esc($row['viewUrl'], 'attr') ?>"><?= esc($row['title']) ?></a>
-                    <?php else : ?>
-                        <strong><?= esc($row['title']) ?></strong>
-                    <?php endif ?>
+                <div class="text-break">
+                    <strong><?= esc($row['title']) ?></strong>
                     <p class="small text-body-secondary mb-0"><?= esc($row['status_name']) ?></p>
                 </div>
-                <?php if ($row['editUrl'] !== null) : ?>
-                    <a class="btn btn-sm btn-outline-primary" href="<?= esc($row['editUrl'], 'attr') ?>"><?= esc(lang('Article.edit')) ?></a>
-                <?php endif ?>
+                <?= view('gic/crud/actions', ['actions' => $row['actions']]) ?>
             </div>
         <?php endforeach ?>
     </div>

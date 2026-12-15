@@ -68,11 +68,9 @@
                 </div>
             </div>
         </div>
-        <div class="row mt-3">
-            <div class="offset-md-4 offset-xl-3 col-md-auto d-flex flex-wrap gap-2">
-                <?= $this->include('gic/back_button') ?>
-                <button class="btn btn-success" type="submit"><?= esc($saveLabel) ?></button>
-            </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <?= $this->include('gic/back_button') ?>
+            <button class="btn btn-success ms-auto" type="submit"><?= esc($saveLabel) ?></button>
         </div>
     </div>
 </form>

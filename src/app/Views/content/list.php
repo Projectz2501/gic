@@ -24,7 +24,7 @@
             <thead class="table-light" role="rowgroup">
                 <tr role="row">
                     <?php foreach ($listColumns as $field => $label) : ?>
-                        <th role="columnheader" scope="col" data-field="<?= esc($field, 'attr') ?>"<?= $field === $recordLinkColumn ? ' data-record-link' : '' ?>><?= esc($label) ?></th>
+                        <th role="columnheader" scope="col" data-field="<?= esc($field, 'attr') ?>"<?= $field === $recordNameColumn ? ' data-record-name' : '' ?>><?= esc($label) ?></th>
                     <?php endforeach ?>
                     <?php if ($showActions) : ?>
                         <th role="columnheader" scope="col" data-field="actions"><?= esc(lang('Gic.actions')) ?></th>
@@ -35,20 +35,14 @@
                 <?php foreach ($rows as $row) : ?>
                     <tr role="row">
                         <?php foreach ($listColumns as $field => $label) : ?>
-                            <?php if ($field === $recordLinkColumn) : ?>
-                                <th role="rowheader" scope="row" class="gic-content-name">
-                                    <?php if ($row['viewUrl'] !== null) : ?>
-                                        <a href="<?= esc($row['viewUrl'], 'attr') ?>"><?= esc($row[$field]) ?></a>
-                                    <?php else : ?>
-                                        <?= esc($row[$field]) ?>
-                                    <?php endif ?>
-                                </th>
+                            <?php if ($field === $recordNameColumn) : ?>
+                                <th role="rowheader" scope="row" class="gic-content-name"><?= esc($row[$field]) ?></th>
                             <?php else : ?>
                                 <td role="cell" class="gic-content-meta" data-mobile-label="<?= esc($label, 'attr') ?>"><?= esc($row[$field]) ?></td>
                             <?php endif ?>
                         <?php endforeach ?>
                         <?php if ($showActions) : ?>
-                            <td role="cell" class="gic-content-actions"><?= view('content/list_actions', $row['actions']) ?></td>
+                            <td role="cell" class="gic-content-actions"><?= view('gic/crud/actions', ['actions' => $row['actions']]) ?></td>
                         <?php endif ?>
                     </tr>
                 <?php endforeach ?>

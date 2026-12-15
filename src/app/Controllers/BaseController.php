@@ -90,6 +90,7 @@ abstract class BaseController extends Controller
             'theme' => base_url('assets/vendor/datatables/dataTables.bootstrap5.min.js'),
             'lists' => $this->assetUrl('assets/js/data-lists.js'),
         ] : null;
+        $data['breadcrumbs'] = $data['publicLayout'] ? [] : $this->breadcrumbs($navigation, $data);
 
         return $this->response->noCache()->setHeader('Content-Language', $locale)
             ->setStatusCode($status)->setBody(view($view, $data));
@@ -124,6 +125,32 @@ abstract class BaseController extends Controller
         return base_url($path) . '?v=' . filemtime(FCPATH . $path);
     }
 
+    private function breadcrumbs(array $navigation, array $data): array
+    {
+        $route = service('router')->getMatchedRouteOptions()['as'] ?? null;
+        if ($route === 'dashboard') {
+            return [];
+        }
+
+        $hasDashboard = $this->hasGrantedResource('DASHBOARD_VIEW');
+        $trail = [[
+            'label' => lang($hasDashboard ? 'Gic.dashboard' : 'Gic.feed'),
+            'url' => url_to($hasDashboard ? 'dashboard' : 'content'),
+        ]];
+        $links = array_merge($navigation['links'], ...array_column($navigation['groups'], 'links'));
+        foreach ($links as $link) {
+            if ($link['active'] && $link['route'] !== $route) {
+                $trail[] = ['label' => $link['breadcrumbLabel'] ?? $link['label'], 'url' => $link['url']];
+                break;
+            }
+        }
+
+        return array_merge($trail, $data['breadcrumbParents'] ?? [], [[
+            'label' => $data['breadcrumbTitle'] ?? $data['title'],
+            'url' => null,
+        ]]);
+    }
+
     private function navigation(string $path): array
     {
         $links = [];
@@ -133,18 +160,21 @@ abstract class BaseController extends Controller
         if ($this->hasGrantedResource('CONTENT_LIST')) {
             $links[] = $this->navigationLink($path, 'content', 'content-list', 'Gic.contentLibrary');
         }
-        if ($this->hasGrantedResource('ARTICLE_LIST') || $this->hasGrantedResource('ARTICLE_ADD')) {
-            $route = $this->hasGrantedResource('ARTICLE_LIST') ? 'article-list' : 'article-add';
-            $links[] = $this->navigationLink($path, 'article', $route, 'Article.title');
+        if ($this->hasGrantedResource('ARTICLE_LIST')) {
+            $links[] = $this->navigationLink($path, 'article', 'article-list', 'Article.title');
+        } elseif ($this->hasGrantedResource('ARTICLE_ADD')) {
+            $links[] = $this->navigationLink($path, 'article/add', 'article-add', 'Article.add');
         }
         $groups = [];
         foreach (['review' => 'REVIEW', 'reports' => 'REPORT'] as $route => $resource) {
             $groupLinks = [];
             if ($this->hasGrantedResource($resource . '_CONTENT')) {
-                $groupLinks[] = $this->navigationLink($path, $route . '/content', $route . '-content', 'Moderation.content');
+                $groupLinks[] = $this->navigationLink($path, $route . '/content', $route . '-content', 'Moderation.content')
+                    + ['breadcrumbLabel' => lang('Moderation.' . $route . 'Content')];
             }
             if ($this->hasGrantedResource($resource . '_ARTICLES')) {
-                $groupLinks[] = $this->navigationLink($path, $route . '/articles', $route . '-articles', 'Moderation.articles');
+                $groupLinks[] = $this->navigationLink($path, $route . '/articles', $route . '-articles', 'Moderation.articles')
+                    + ['breadcrumbLabel' => lang('Moderation.' . $route . 'Articles')];
             }
             if ($groupLinks !== []) {
                 $groups[] = ['label' => lang('Moderation.' . $route), 'links' => $groupLinks];
@@ -169,7 +199,7 @@ abstract class BaseController extends Controller
         }
 
         $workspaceUrl = $links[0]['url'] ?? $groups[0]['links'][0]['url'] ?? null;
-        $links[] = ['url' => url_to('content'), 'label' => lang('Gic.feed'), 'active' => $path === ''];
+        $links[] = $this->navigationLink($path, '', 'content', 'Gic.feed');
 
         return ['workspaceUrl' => $workspaceUrl, 'links' => $links, 'groups' => $groups];
     }
@@ -177,6 +207,7 @@ abstract class BaseController extends Controller
     private function navigationLink(string $path, string $prefix, string $route, string $label): array
     {
         return [
+            'route' => $route,
             'url' => url_to($route),
             'label' => lang($label),
             'active' => $path === $prefix || str_starts_with($path, $prefix . '/'),

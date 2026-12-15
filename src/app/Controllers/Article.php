@@ -59,6 +59,11 @@ class Article extends BaseController
         ]);
     }
 
+    public function index(): ResponseInterface
+    {
+        return $this->denyUnlessAllowed('ARTICLE_LIST') ?? redirect()->route('article-list');
+    }
+
     public function list(): ResponseInterface
     {
         if (($denial = $this->denyUnlessAllowed('ARTICLE_LIST')) !== null) {
@@ -69,8 +74,11 @@ class Article extends BaseController
         $rows = $model->listPage($this->ownerId('ARTICLE_LIST'));
         foreach ($rows as &$row) {
             $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
-            $row['viewUrl'] = $this->recordUrl('ARTICLE_VIEW', 'article-view', $row);
-            $row['editUrl'] = $this->recordUrl('ARTICLE_EDIT', 'article-edit', $row);
+            $row['actions'] = [
+                'viewUrl' => $this->recordUrl('ARTICLE_VIEW', 'article-view', $row),
+                'editUrl' => $this->recordUrl('ARTICLE_EDIT', 'article-edit', $row),
+                'editLabel' => lang('Article.edit'),
+            ];
         }
         unset($row);
 
@@ -390,13 +398,7 @@ class Article extends BaseController
 
     private function recordUrl(string $resource, string $route, array $record): ?string
     {
-        if (! $this->hasGrantedResource($resource)) {
-            return null;
-        }
-        $ownerId = $this->ownerId($resource);
-
-        return $ownerId === null || $ownerId === (int) $record['created_by']
-            ? url_to($route, $record['article_id']) : null;
+        return $this->canAccessRecord($resource, (int) $record['created_by']) ? url_to($route, $record['article_id']) : null;
     }
 
     private function backUrl(): string

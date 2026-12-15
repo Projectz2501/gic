@@ -89,6 +89,8 @@ vendor/
 # Bundled browser assets
 !/public/assets/vendor/
 /public/assets/vendor/*
+!/public/assets/vendor/ai-detection/
+/public/assets/vendor/ai-detection/.install.*/
 !/public/assets/vendor/jquery/
 !/public/assets/vendor/select2/
 

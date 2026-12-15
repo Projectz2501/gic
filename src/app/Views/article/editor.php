@@ -81,8 +81,8 @@
         </template>
     </section>
 
-    <div class="article-editor-actions d-flex flex-wrap gap-2 mt-4">
+    <div class="article-editor-actions d-flex flex-wrap align-items-center gap-2 mt-4">
         <?= $this->include('gic/back_button') ?>
-        <button type="submit" class="btn btn-success"><?= esc(lang('Article.save')) ?></button>
+        <button type="submit" class="btn btn-success ms-auto"><?= esc(lang('Article.save')) ?></button>
     </div>
 </div>

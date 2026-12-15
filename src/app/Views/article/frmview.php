@@ -10,11 +10,9 @@
         <?php foreach ($items as $item) : ?>
             <?= view('article/part', ['item' => $item]) ?>
         <?php endforeach ?>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <?= $this->include('gic/back_button') ?>
-            <?php if ($editUrl !== null) : ?>
-                <a class="btn btn-outline-primary" href="<?= esc($editUrl, 'attr') ?>"><?= esc(lang('Article.edit')) ?></a>
-            <?php endif ?>
+            <?= view('gic/crud/actions', ['actions' => ['editUrl' => $editUrl, 'editLabel' => lang('Article.edit')]]) ?>
         </div>
     </div>
 </article>

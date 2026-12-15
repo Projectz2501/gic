@@ -45,22 +45,24 @@ class ContentVersion extends BaseController
         $parent = $this->findParent($contentId, 'CONTENT_VERSION_LIST');
         $parentId = (int) $parent[ContentModel::KEY];
         $model = model(ContentVersionModel::class);
-        $rows = $this->listRows($parentId, $model->listPage($parentId, $this->ownerId('CONTENT_VERSION_LIST')));
+        $rows = $this->listRows($parent, $model->listPage($parentId, $this->ownerId('CONTENT_VERSION_LIST')));
         $pager = $model->pager;
 
         return $this->renderPage('content_version/list', [
             'title'            => lang('ContentVersion.title', [$parent['name']]),
+            'breadcrumbTitle'  => lang('Content.versions'),
+            'breadcrumbParents' => $this->breadcrumbParents($parent, includeVersions: false),
             'rows'             => $rows,
             'listColumns'      => array_map('lang', self::LIST_COLUMNS),
-            'recordLinkColumn' => ContentVersionModel::FIELD,
+            'recordNameColumn' => ContentVersionModel::FIELD,
             'addUrl'           => $this->hasGrantedResource('CONTENT_VERSION_ADD') ? url_to('content-version-add', $parentId) : null,
             'addLabel'         => lang('ContentVersion.add'),
-            'showActions'      => $this->hasGrantedResource('CONTENT_VERSION_EDIT'),
+            'showActions'      => $this->hasGrantedResource('CONTENT_VERSION_VIEW') || $this->hasGrantedResource('CONTENT_VERSION_EDIT'),
             'emptyMessage'     => lang('ContentVersion.empty'),
             'pagination'       => $pager->links(),
             'dataTableUrl'     => url_to('content-version-data', $parentId),
             'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
-            'backUrl'          => $this->headerUrl($parentId),
+            'backUrl'          => $this->backUrl($parent, includeVersions: false),
         ]);
     }
 
@@ -74,9 +76,8 @@ class ContentVersion extends BaseController
         $parentId = (int) $parent[ContentModel::KEY];
         $table = model(ContentVersionModel::class)->tableData($parentId, $this->request->getGet(), $this->ownerId('CONTENT_VERSION_LIST'));
         $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
-            'viewUrl' => $row['viewUrl'],
-            'actions' => view('gic/crud/actions', $row['actions']),
-        ], $this->listRows($parentId, $table['data']));
+            'actions' => view('gic/crud/actions', ['actions' => $row['actions']]),
+        ], $this->listRows($parent, $table['data']));
 
         return $this->response->noCache()->setJSON($table);
     }
@@ -110,6 +111,8 @@ class ContentVersion extends BaseController
 
         return $this->renderPage('content_version/frmview', [
             'title'         => lang('ContentVersion.view'),
+            'breadcrumbTitle' => $version['name'],
+            'breadcrumbParents' => $this->breadcrumbParents($parent),
             'titleInCard'   => true,
             'detailFields'  => array_filter([
                 lang('ContentVersion.header') => $parent['name'],
@@ -126,8 +129,8 @@ class ContentVersion extends BaseController
             'mediaLabel'    => $version['name'],
             'mediaUrl'      => isset($payload['base64']) ? url_to('content-version-media', $parentId, $versionId) : null,
             'downloadUrl'   => isset($payload['base64']) ? url_to('content-version-download', $parentId, $versionId) : null,
-            'detailActions' => $this->actions($parentId, $versionId),
-            'backUrl'       => $this->backUrl($parentId),
+            'detailActions' => $this->actions($parent, $versionId),
+            'backUrl'       => $this->backUrl($parent),
         ]);
     }
 
@@ -225,7 +228,7 @@ class ContentVersion extends BaseController
             return $this->formFailure($formUrl, $values, $error);
         }
 
-        return redirect()->to($this->backUrl($parentId), 303)
+        return redirect()->to($this->backUrl($parent), 303)
             ->with('message', $this->notice($error ?? 'versionCreated', $error === null ? 'alert-success' : 'alert-info'))
             ->withCookies();
     }
@@ -244,9 +247,10 @@ class ContentVersion extends BaseController
 
         return $this->renderPage('content_version/' . $view, [
             'title'        => lang($source === null ? 'ContentVersion.add' : 'ContentVersion.revise'),
+            'breadcrumbParents' => $this->breadcrumbParents($parent),
             'titleInCard'  => true,
             'formUrl'      => $formUrl,
-            'backUrl'      => $this->backUrl((int) $parent[ContentModel::KEY]),
+            'backUrl'      => $this->backUrl($parent),
             'saveLabel'    => lang('ContentVersion.save'),
             'errors'       => $errors,
             'form_values'  => [
@@ -260,24 +264,26 @@ class ContentVersion extends BaseController
         ]);
     }
 
-    private function listRows(int $contentId, array $rows): array
+    private function listRows(array $parent, array $rows): array
     {
+        $canView = $this->canAccessRecord('CONTENT_VERSION_VIEW', (int) $parent['created_by']);
         foreach ($rows as &$row) {
             $versionId = (int) $row[ContentVersionModel::KEY];
-            $row['viewUrl'] = $this->hasGrantedResource('CONTENT_VERSION_VIEW') ? url_to('content-version-view', $contentId, $versionId) : null;
             $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
             $row['created_at'] = LocalizedLabels::date($row['created_at']);
-            $row['actions'] = $this->actions($contentId, $versionId);
+            $row['actions'] = ['viewUrl' => $canView ? url_to('content-version-view', $parent[ContentModel::KEY], $versionId) : null]
+                + $this->actions($parent, $versionId);
         }
         unset($row);
 
         return $rows;
     }
 
-    private function actions(int $contentId, int $id): array
+    private function actions(array $parent, int $id): array
     {
         return [
-            'editUrl'   => $this->hasGrantedResource('CONTENT_VERSION_EDIT') ? url_to('content-version-edit', $contentId, $id) : null,
+            'editUrl'   => $this->canAccessRecord('CONTENT_VERSION_EDIT', (int) $parent['created_by'])
+                ? url_to('content-version-edit', $parent[ContentModel::KEY], $id) : null,
             'editLabel' => lang('ContentVersion.revise'),
             'deleteUrl' => null,
         ];
@@ -319,19 +325,28 @@ class ContentVersion extends BaseController
         return $record;
     }
 
-    private function backUrl(int $contentId): string
+    private function backUrl(array $parent, bool $includeVersions = true): string
     {
-        return $this->hasGrantedResource('CONTENT_VERSION_LIST')
-            ? url_to('content-version-list', $contentId)
-            : $this->headerUrl($contentId);
+        $trail = $this->breadcrumbParents($parent, $includeVersions);
+
+        return $trail[array_key_last($trail)]['url']
+            ?? url_to($this->hasGrantedResource('CONTENT_LIST') ? 'content-list' : 'content');
     }
 
-    private function headerUrl(int $contentId): string
+    private function breadcrumbParents(array $parent, bool $includeVersions = true): array
     {
-        if ($this->hasGrantedResource('CONTENT_VIEW')) {
-            return url_to('content-view', $contentId);
+        $destinations = ['CONTENT_VIEW' => ['content-view', $parent['name']]];
+        if ($includeVersions) {
+            $destinations['CONTENT_VERSION_LIST'] = ['content-version-list', lang('Content.versions')];
         }
 
-        return $this->hasGrantedResource('CONTENT_LIST') ? url_to('content-list') : url_to('content');
+        $trail = [];
+        foreach ($destinations as $resource => [$route, $label]) {
+            if ($this->canAccessRecord($resource, (int) $parent['created_by'])) {
+                $trail[] = ['label' => $label, 'url' => url_to($route, $parent[ContentModel::KEY])];
+            }
+        }
+
+        return $trail;
     }
 }

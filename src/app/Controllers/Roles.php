@@ -41,10 +41,10 @@ class Roles extends BaseController
             'title'            => $this->text('title'),
             'rows'             => $roles,
             'listColumns'      => array_map('lang', self::LIST_COLUMNS),
-            'recordLinkColumn' => RoleModel::FIELD,
+            'recordNameColumn' => RoleModel::FIELD,
             'addUrl'           => $this->allowed('ADD') ? $this->url('add') : null,
             'addLabel'         => $this->text('add'),
-            'showActions'      => $this->allowed('EDIT') || $this->allowed('DELETE'),
+            'showActions'      => $this->allowed('VIEW') || $this->allowed('EDIT') || $this->allowed('DELETE'),
             'emptyMessage'     => $this->text('empty'),
             'pagination'      => $pager->links(),
             'dataTableUrl'     => $this->url('data'),
@@ -62,8 +62,7 @@ class Roles extends BaseController
 
         $table = model(RoleModel::class)->tableData($this->request->getGet());
         $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
-            'viewUrl' => $row['viewUrl'],
-            'actions' => view('gic/crud/actions', $row['actions']),
+            'actions' => view('gic/crud/actions', ['actions' => $row['actions']]),
         ], $this->listRows($table['data']));
 
         return $this->response->noCache()->setJSON($table);
@@ -92,12 +91,14 @@ class Roles extends BaseController
         $role = $this->findRecord($id);
         $model = model(RoleModel::class);
         $assigned = $model->grantedResourceIds((int) $role[RoleModel::KEY]);
+        $name = LocalizedLabels::label('role', $role[RoleModel::FIELD], $role[RoleModel::FIELD]);
 
         return $this->renderPage(self::VIEWS . '/frmview', [
             'title'         => $this->text('view'),
+            'breadcrumbTitle' => $name,
             'titleInCard'   => true,
             'detailFields'  => array_filter([
-                $this->text('name') => LocalizedLabels::label('role', $role[RoleModel::FIELD], $role[RoleModel::FIELD]),
+                $this->text('name') => $name,
                 $this->text('status') => LocalizedLabels::label('status', $role['status_code'], $role['status_name']),
                 lang('Gic.created') => LocalizedLabels::date($role['created_at']),
                 lang('Gic.createdBy') => $role['created_by_name'],
@@ -321,8 +322,8 @@ class Roles extends BaseController
         foreach ($roles as &$role) {
             $role[RoleModel::FIELD] = LocalizedLabels::label('role', $role[RoleModel::FIELD], $role[RoleModel::FIELD]);
             $role['status_name'] = LocalizedLabels::label('status', $role['status_code'], $role['status_name']);
-            $role['viewUrl'] = $canView ? $this->url('view', (int) $role[RoleModel::KEY]) : null;
-            $role['actions'] = $this->actions($role);
+            $role['actions'] = ['viewUrl' => $canView ? $this->url('view', (int) $role[RoleModel::KEY]) : null]
+                + $this->actions($role);
         }
         unset($role);
 
