@@ -25,6 +25,7 @@ return [
     'remove'             => 'Remover',
     'empty'              => 'Ainda não há artigos.',
     'emptyFeed'          => 'Ainda não foram publicados artigos.',
+    'feedGuide'          => 'Saltar para um artigo',
     'emptyComposition'   => 'Adicione conteúdos aprovados ou escreva um bloco de texto para começar o artigo.',
     'emptyBrowse'        => 'Não foram encontrados conteúdos aprovados para esta pesquisa.',
     'browseFailed'       => 'Não foi possível carregar a lista de conteúdos. Tente novamente.',

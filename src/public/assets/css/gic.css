@@ -445,6 +445,19 @@ summary.gic-menu-link {
     max-width: none;
 }
 
+.article-guide {
+    display: none;
+}
+
+.reader-feed .article-card {
+    scroll-margin-top: 1rem;
+}
+
+.reader-feed .article-card:focus-visible {
+    outline: 2px solid var(--gic-teal);
+    outline-offset: 3px;
+}
+
 .article-card {
     border-radius: var(--gic-radius);
     overflow: hidden;
@@ -708,6 +721,85 @@ body:has(.article-image-dialog[open]) {
 }
 
 @media (min-width: 1100px) {
+    .reader-feed-with-guide {
+        display: grid;
+        grid-template-columns: clamp(13rem, 19vw, 18rem) minmax(0, 1fr);
+        align-items: start;
+        gap: clamp(1.25rem, 2.5vw, 2.5rem);
+    }
+
+    .article-guide {
+        --article-guide-dot-position: 1rem;
+        position: sticky;
+        top: 1rem;
+        display: block;
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+        padding: 1rem;
+        border-radius: var(--gic-radius);
+        background: var(--gic-navy);
+    }
+
+    .article-guide li {
+        position: relative;
+    }
+
+    .article-guide li::before {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0.3125rem;
+        width: 0.125rem;
+        background: var(--gic-aqua);
+        pointer-events: none;
+        content: "";
+    }
+
+    .article-guide li:first-child::before {
+        inset-block-start: var(--article-guide-dot-position);
+    }
+
+    .article-guide li:last-child::before {
+        inset-block-end: auto;
+        height: var(--article-guide-dot-position);
+    }
+
+    .article-guide li:only-child::before {
+        display: none;
+    }
+
+    .article-guide a {
+        position: relative;
+        display: block;
+        padding: 0.35rem 0.25rem 0.35rem 1.25rem;
+        color: var(--gic-white);
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+        text-decoration: none;
+    }
+
+    .article-guide a::before {
+        position: absolute;
+        inset-block-start: var(--article-guide-dot-position);
+        inset-inline-start: 0.0625rem;
+        width: 0.625rem;
+        height: 0.625rem;
+        transform: translateY(-50%);
+        border-radius: 50%;
+        background: currentColor;
+        content: "";
+    }
+
+    .article-guide a:hover,
+    .article-guide a:focus-visible {
+        color: var(--gic-cream);
+        text-decoration: underline;
+    }
+
+    .article-guide a:focus-visible {
+        outline-color: var(--gic-cream);
+        outline-offset: 0;
+    }
+
     .reader-feed .article-card-body {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: start;

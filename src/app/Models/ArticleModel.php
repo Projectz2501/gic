@@ -10,6 +10,8 @@ class ArticleModel extends Model
 {
     use ContentTransaction;
 
+    public const PUBLISHED_PER_PAGE = 10;
+
     protected $table = 'article';
     protected $primaryKey = 'article_id';
     protected $returnType = 'array';
@@ -26,10 +28,15 @@ class ArticleModel extends Model
 
     public function publishedPage(): array
     {
-        $this->publicArticles($this->articles(null));
+        $this->publishedFeedQuery($this->articles(null));
 
-        return $this->orderBy('COALESCE(article.published_at, article.updated_at, article.created_at)', 'DESC', false)
-            ->orderBy('article.article_id', 'DESC')->paginate(10, 'published');
+        return $this->paginate(self::PUBLISHED_PER_PAGE, 'published');
+    }
+
+    public function publishedTitles(): array
+    {
+        return $this->publishedFeedQuery($this->articleQuery()->select('article.article_id, article.title'))
+            ->get()->getResultArray();
     }
 
     public function record(int $id, ?int $ownerId): ?array
@@ -187,13 +194,26 @@ class ArticleModel extends Model
 
     private function articles(?int $ownerId): BaseBuilder
     {
-        $query = $this->builder()
+        $query = $this->articleQuery()
             ->select('article.article_id, article.title, article.is_anonymous, article.created_by, article.created_at, article.updated_at, article.published_at')
-            ->select('article_status.name AS status_name, article_status.code AS status_code, author.name AS author_name')
-            ->join('status AS article_status', 'article_status.status_id = article.status_id')
-            ->join('user AS author', 'author.user_id = article.created_by');
+            ->select('article_status.name AS status_name, article_status.code AS status_code, author.name AS author_name');
 
         return $ownerId === null ? $query : $query->where('article.created_by', $ownerId);
+    }
+
+    private function articleQuery(): BaseBuilder
+    {
+        return $this->builder()
+            ->join('status AS article_status', 'article_status.status_id = article.status_id')
+            ->join('user AS author', 'author.user_id = article.created_by');
+    }
+
+    private function publishedFeedQuery(BaseBuilder $query): BaseBuilder
+    {
+        $this->publicArticles($query);
+
+        return $query->orderBy('COALESCE(article.published_at, article.updated_at, article.created_at)', 'DESC', false)
+            ->orderBy('article.article_id', 'DESC');
     }
 
     private function links(): BaseBuilder

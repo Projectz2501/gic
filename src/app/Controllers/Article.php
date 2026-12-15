@@ -21,6 +21,19 @@ class Article extends BaseController
     {
         $model = model(ArticleModel::class);
         $articles = $model->publishedPage();
+        $page = $model->pager->getCurrentPage('published');
+        $feedUrl = url_to('content');
+        $guide = [];
+        foreach ($model->publishedTitles() as $index => $article) {
+            $targetPage = intdiv($index, ArticleModel::PUBLISHED_PER_PAGE) + 1;
+            $fragment = '#article-' . (int) $article['article_id'];
+            $pageUrl = $targetPage === 1 ? $feedUrl : $feedUrl . '?page_published=' . $targetPage;
+            $guide[] = [
+                'title' => $article['title'],
+                'url' => $targetPage === $page ? $fragment : $pageUrl . $fragment,
+            ];
+        }
+
         $items = [];
         foreach ($model->composition(array_column($articles, 'article_id'), public: true) as $row) {
             $items[$row['article_id']][] = $row;
@@ -54,7 +67,8 @@ class Article extends BaseController
             'title' => lang('Gic.feed'),
             'publicLayout' => true,
             'cards' => $cards,
-            'page' => $model->pager->getCurrentPage('published'),
+            'guide' => $guide,
+            'page' => $page,
             'pagination' => $model->pager->getPageCount('published') > 1 ? $model->pager->links('published') : '',
         ]);
     }

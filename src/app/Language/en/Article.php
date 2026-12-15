@@ -25,6 +25,7 @@ return [
     'remove'             => 'Remove',
     'empty'              => 'No articles yet.',
     'emptyFeed'          => 'No articles have been published yet.',
+    'feedGuide'          => 'Jump to an article',
     'emptyComposition'   => 'Add approved content or write a text block to start the article.',
     'emptyBrowse'        => 'No approved content matches.',
     'browseFailed'       => 'The content list could not be loaded. Try again.',
