@@ -1,10 +1,9 @@
 import { referenceImageCrop } from './moderation-ai-image.mjs';
 
 const imageSize = 384;
-const imageSignalThreshold = 0.65;
 const sampleRate = 16000;
 const audioWindow = 3 * sampleRate;
-const sampleLimit = 5;
+const sampleLimit = 12;
 
 function pixelReader() {
     const canvas = document.createElement('canvas');
@@ -18,6 +17,15 @@ function pixelReader() {
     };
 }
 
+function visualSample(source, readPixels, position) {
+    const width = source.videoWidth ?? source.width;
+    const height = source.videoHeight ?? source.height;
+    const alternate = Math.min(width, height) >= imageSize
+        ? readPixels(source, Math.floor((width - imageSize) / 2), Math.floor((height - imageSize) / 2), imageSize)
+        : referenceImageCrop(source, imageSize, imageSize);
+    return { data: referenceImageCrop(source, imageSize), alternate, position };
+}
+
 async function imageSamples(blob) {
     const image = await createImageBitmap(blob);
     try {
@@ -25,19 +33,16 @@ async function imageSamples(blob) {
         const { width, height } = image;
         const shortSide = Math.min(width, height);
         const size = Math.max(1, Math.floor(shortSide * 2 / 3));
-        const corners = [[0, 0], [width - size, 0], [0, height - size], [width - size, height - size]];
-        const samples = [
-            { data: referenceImageCrop(image, imageSize) },
-            { data: shortSide >= imageSize
-                ? readPixels(image, Math.floor((width - imageSize) / 2), Math.floor((height - imageSize) / 2), imageSize)
-                : referenceImageCrop(image, imageSize, imageSize) },
-        ];
-        for (const [position, [x, y]] of corners.entries()) {
-            const corner = await createImageBitmap(image, x, y, size, size);
+        // Positions follow the same row-major order as the result grid.
+        const samples = [visualSample(image, readPixels, 4)];
+        for (const position of [0, 1, 2, 3, 5, 6, 7, 8]) {
+            const x = Math.round((width - size) * (position % 3) / 2);
+            const y = Math.round((height - size) * Math.floor(position / 3) / 2);
+            const region = await createImageBitmap(image, x, y, size, size);
             try {
-                samples.push({ data: referenceImageCrop(corner, imageSize), position });
+                samples.push({ data: referenceImageCrop(region, imageSize), position });
             } finally {
-                corner.close();
+                region.close();
             }
         }
         return samples;
@@ -76,10 +81,11 @@ async function videoSamples(blob) {
 
         const count = Math.min(sampleLimit, Math.ceil(video.duration));
         const samples = [];
+        const readPixels = pixelReader();
         for (let index = 0; index < count; index++) {
             const position = (index + 0.5) * video.duration / count;
             await videoEvent(video, 'seeked', () => { video.currentTime = position; });
-            samples.push({ data: referenceImageCrop(video, imageSize), position });
+            samples.push(visualSample(video, readPixels, position));
         }
         return samples;
     } finally {
@@ -126,7 +132,9 @@ async function infer(type, samples) {
                 }
                 resolve(data);
             });
-            worker.postMessage({ type, samples }, samples.map(({ data }) => data.buffer));
+            const buffers = samples.flatMap(({ data, alternate }) =>
+                alternate ? [data.buffer, alternate.buffer] : [data.buffer]);
+            worker.postMessage({ type, samples }, buffers);
         });
     } finally {
         clearTimeout(timeout);
@@ -137,29 +145,63 @@ async function infer(type, samples) {
 const sampleMedia = { IMAGE: imageSamples, VIDEO: videoSamples, AUDIO: audioSamples };
 const interpolate = (message, values) => message.replace(/\{(\w+)\}/g, (_, key) => values[key]);
 
-function showResult(output, headline, details) {
-    const heading = document.createElement('strong');
-    heading.textContent = headline;
-    const detail = document.createElement('p');
-    detail.className = 'text-body-secondary mb-0';
-    detail.textContent = details;
-    output.replaceChildren(heading, detail);
+function severity(score) {
+    const percentage = Math.round(score * 100);
+    if (percentage >= 65) return 'high';
+    if (percentage >= 35) return 'moderate';
+    return 'low';
 }
 
-function showImageResult(output, labels, result, percent) {
-    const { score, strongest } = result;
-    let headline = labels.imageInconclusive;
-    if (score >= imageSignalThreshold) {
-        headline = labels.imageSignal;
-    } else if (strongest.score >= imageSignalThreshold) {
-        headline = labels.imageRegionalSignal;
+function renderRegions(grid, measured, labels, percent) {
+    grid.hidden = false;
+    for (const { position, score } of measured.sort((a, b) => a.position - b.position)) {
+        const cell = document.createElement('span');
+        cell.dataset.level = severity(score);
+        cell.title = labels.regions[position];
+        const name = document.createElement('span');
+        name.className = 'visually-hidden';
+        name.textContent = cell.title + ' ';
+        cell.append(name, percent.format(score));
+        grid.append(cell);
     }
+}
 
-    const centre = interpolate(labels.imageScore, { score: percent.format(score) });
-    const region = interpolate(labels.imageRegion, {
-        region: labels.regions[strongest.position], peak: percent.format(strongest.score),
+function showResult(panel, output, labels, result, percent) {
+    const { score, strongest, measured } = result;
+    const type = panel.dataset.mediaType;
+    const content = panel.querySelector('[data-analysis-template]').content.cloneNode(true);
+    const gauge = content.querySelector('.ai-gauge');
+    const level = severity(score);
+    gauge.dataset.level = level;
+    gauge.style.setProperty('--score-angle', `${score * 180}deg`);
+    gauge.querySelector('.ai-percentage').textContent = percent.format(score);
+    gauge.querySelector('.ai-score-label').textContent = labels.scope[type];
+
+    const heading = content.querySelector('.ai-severity');
+    const peakLevel = severity(strongest.score);
+    if (peakLevel === 'high' && level !== 'high') {
+        heading.dataset.level = peakLevel;
+        heading.textContent = type === 'IMAGE' ? labels.localHigh : labels.sampleHigh;
+    } else {
+        heading.dataset.level = level;
+        heading.textContent = labels[level];
+    }
+    content.querySelector('[data-analysis-detail]').textContent = interpolate(labels.details[type], {
+        count: measured.length, total: result.total,
     });
-    showResult(output, headline, `${centre} ${region}`);
+
+    const peak = content.querySelector('[data-analysis-peak]');
+    peak.dataset.level = peakLevel;
+    const values = { peak: percent.format(strongest.score) };
+    if (type === 'IMAGE') {
+        values.region = labels.regions[strongest.position];
+        renderRegions(content.querySelector('.ai-regions'), measured, labels, percent);
+    } else {
+        const time = Math.floor(strongest.position);
+        values.time = `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`;
+    }
+    peak.textContent = interpolate(labels.peak[type], values);
+    output.replaceChildren(content);
 }
 
 for (const panel of document.querySelectorAll('[data-ai-analysis]')) {
@@ -171,6 +213,7 @@ for (const panel of document.querySelectorAll('[data-ai-analysis]')) {
 
     button.addEventListener('click', async () => {
         button.disabled = true;
+        output.dataset.state = 'working';
         output.textContent = labels.working;
         try {
             const response = await fetch(mediaUrl, {
@@ -184,31 +227,22 @@ for (const panel of document.querySelectorAll('[data-ai-analysis]')) {
             try {
                 samples = await sampleMedia[mediaType](await response.blob());
             } catch {
+                output.dataset.state = 'notice';
                 output.textContent = labels.unreadable;
                 return;
             }
 
             const result = await infer(mediaType, samples);
-            if (mediaType === 'IMAGE') {
-                showImageResult(output, labels, result, percent);
-                return;
-            }
             if (result.score === null) {
+                output.dataset.state = 'notice';
                 output.textContent = labels.noSpeech;
                 return;
             }
-
-            const { position, score } = result.strongest;
-            const time = Math.floor(position);
-            const heading = interpolate(labels.score, { score: percent.format(result.score) });
-            const details = interpolate(labels[mediaType === 'VIDEO' ? 'video' : 'audio'], {
-                count: result.count,
-                peak: percent.format(score),
-                time: `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`,
-            });
-            showResult(output, heading, details);
+            output.dataset.state = 'scored';
+            showResult(panel, output, labels, result, percent);
         } catch (error) {
             console.warn('GIC could not complete AI analysis.', error);
+            output.dataset.state = 'notice';
             output.textContent = labels.unavailable;
         } finally {
             button.disabled = false;

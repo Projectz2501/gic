@@ -29,19 +29,6 @@ async function visualLogit(model, rgba) {
     return logit;
 }
 
-async function measureImage([centre, alternate, ...crops]) {
-    const sieve = await loadModel(sieveModel);
-    // Sieve v0.14 averages two views for borderline scores.
-    const logit = await visualLogit(sieve, centre.data);
-    let score = calibrateSieve(logit);
-    if (score >= 0.25 && score <= 0.85) {
-        score = calibrateSieve((logit + await visualLogit(sieve, alternate.data)) / 2);
-    }
-
-    const measured = await measureVisual(sieve, crops);
-    return { score, strongest: strongestSample(measured) };
-}
-
 async function hasSpeech(model, waveform) {
     const chunkSize = 512;
     const contextSize = 64;
@@ -85,23 +72,26 @@ async function measureSpeech(samples) {
     return measured;
 }
 
-async function measureVisual(sieve, samples) {
+async function measureVisual(samples) {
+    const sieve = await loadModel(sieveModel);
     const measured = [];
-    for (const { data, position } of samples) {
-        measured.push({ score: calibrateSieve(await visualLogit(sieve, data)), position });
+    for (const { data, alternate, position } of samples) {
+        const logit = await visualLogit(sieve, data);
+        let score = calibrateSieve(logit);
+        // Use the second view for borderline image centres and video frames.
+        if (alternate && score >= 0.25 && score <= 0.85) {
+            score = calibrateSieve((logit + await visualLogit(sieve, alternate)) / 2);
+        }
+        measured.push({ score, position });
     }
     return measured;
 }
 
 self.addEventListener('message', async ({ data: { type, samples } }) => {
     try {
-        if (type === 'IMAGE') {
-            self.postMessage(await measureImage(samples));
-            return;
-        }
         const measured = type === 'AUDIO'
             ? await measureSpeech(samples)
-            : await measureVisual(await loadModel(sieveModel), samples);
+            : await measureVisual(samples);
         if (measured.length === 0) {
             self.postMessage({ score: null });
             return;
@@ -110,8 +100,10 @@ self.addEventListener('message', async ({ data: { type, samples } }) => {
             throw new Error('Invalid detector score');
         }
 
-        const score = measured.reduce((total, sample) => total + sample.score, 0) / measured.length;
-        self.postMessage({ score, strongest: strongestSample(measured), count: measured.length });
+        // Keep the reference image score independent of overlapping local crops.
+        const score = type === 'IMAGE' ? measured[0].score
+            : measured.reduce((total, sample) => total + sample.score, 0) / measured.length;
+        self.postMessage({ score, strongest: strongestSample(measured), measured, total: samples.length });
     } catch (error) {
         self.postMessage({ error: error instanceof Error ? error.message : String(error) });
     }

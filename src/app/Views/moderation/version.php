@@ -9,15 +9,30 @@
     <div class="card-body">
         <?= view('article/part', ['item' => $preview]) ?>
         <?php if ($aiAnalysisScript !== null) : ?>
-            <div class="mt-3" data-ai-analysis
+            <div class="ai-analysis mt-3" data-ai-analysis
                  data-media-url="<?= esc($preview['mediaUrl'], 'attr') ?>"
                  data-media-type="<?= esc($preview['type'], 'attr') ?>"
                  data-messages="<?= esc(json_encode(lang('Moderation.aiAnalysis'), JSON_THROW_ON_ERROR), 'attr') ?>">
-                <button type="button" class="btn btn-outline-secondary" data-analyze-media>
-                    <?= esc(lang('Moderation.aiAnalysis.button')) ?>
-                </button>
-                <p class="small text-body-secondary mt-2 mb-0"><?= esc(lang('Moderation.aiAnalysis.advisory')) ?></p>
-                <div class="small mt-2" role="status" aria-atomic="true" data-analysis-result></div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <button type="button" class="btn btn-primary" data-analyze-media>
+                        <?= esc(lang('Moderation.aiAnalysis.button')) ?>
+                    </button>
+                    <p class="small mb-0"><?= esc(lang('Moderation.aiAnalysis.advisory')) ?></p>
+                </div>
+                <div class="ai-result" role="status" aria-atomic="true" data-analysis-result></div>
+                <template data-analysis-template>
+                    <div class="ai-gauge">
+                        <div class="ai-gauge-arc" aria-hidden="true"></div>
+                        <strong class="ai-percentage"></strong>
+                        <span class="ai-score-label"></span>
+                    </div>
+                    <div class="ai-summary">
+                        <strong class="ai-severity"></strong>
+                        <p class="small mb-0 mt-1" data-analysis-detail></p>
+                        <p class="small mb-0 mt-1 fw-semibold" data-analysis-peak></p>
+                    </div>
+                    <div class="ai-regions" hidden></div>
+                </template>
             </div>
             <script type="module" src="<?= esc($aiAnalysisScript, 'attr') ?>"></script>
         <?php endif ?>
