@@ -70,6 +70,20 @@ $routes->match(['GET', 'HEAD'], 'content/(:num)/versions/media/(:num)', 'Content
 $routes->get('content/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['as' => 'content-version-edit']);
 $routes->post('content/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['filter' => 'csrf']);
 
+$routes->get('archive', 'Content::index', ['as' => 'archive-index']);
+$routes->get('archive/list', 'Content::list', ['as' => 'archive-list']);
+$routes->get('archive/ajax_list', 'Content::ajax_list', ['as' => 'archive-data']);
+$routes->get('archive/view/(:num)', 'Content::view/$1', ['as' => 'archive-view']);
+$routes->get('archive/(:num)/versions/list', 'ContentVersion::list/$1', ['as' => 'archive-version-list']);
+$routes->get('archive/(:num)/versions/ajax_list', 'ContentVersion::ajax_list/$1', ['as' => 'archive-version-data']);
+$routes->get('archive/(:num)/versions/add', 'ContentVersion::add/$1', ['as' => 'archive-version-add']);
+$routes->post('archive/(:num)/versions/add', 'ContentVersion::add/$1', ['as' => 'archive-version-submit', 'filter' => 'csrf']);
+$routes->get('archive/(:num)/versions/view/(:num)', 'ContentVersion::view/$1/$2', ['as' => 'archive-version-view']);
+$routes->get('archive/(:num)/versions/download/(:num)', 'ContentVersion::download/$1/$2', ['as' => 'archive-version-download']);
+$routes->match(['GET', 'HEAD'], 'archive/(:num)/versions/media/(:num)', 'ContentVersion::media/$1/$2', ['as' => 'archive-version-media']);
+$routes->get('archive/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['as' => 'archive-version-edit']);
+$routes->post('archive/(:num)/versions/edit/(:num)', 'ContentVersion::edit/$1/$2', ['as' => 'archive-version-revise', 'filter' => 'csrf']);
+
 $routes->get('article', 'Article::index');
 $routes->get('article/list', 'Article::list', ['as' => 'article-list']);
 $routes->get('article/add', 'Article::add', ['as' => 'article-add']);

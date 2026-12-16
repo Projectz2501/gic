@@ -20,6 +20,7 @@ class Home extends BaseController
         $workLinks = [];
         foreach ([
             ['CONTENT_LIST', 'content-list', 'Gic.contentLibrary'],
+            ['ARCHIVE_LIST', 'archive-list', 'Gic.contentArchive'],
             ['ARTICLE_LIST', 'article-list', 'Article.title'],
             ['ARTICLE_ADD', 'article-add', 'Article.add'],
         ] as [$resource, $route, $label]) {

@@ -22,11 +22,11 @@
             <?php if ($mediaType === 'IMAGE') : ?>
                 <img class="img-fluid rounded" src="<?= esc($mediaUrl, 'attr') ?>" alt="<?= esc($mediaLabel, 'attr') ?>">
             <?php elseif ($mediaType === 'AUDIO') : ?>
-                <audio class="w-100" controls preload="metadata" aria-label="<?= esc($mediaLabel, 'attr') ?>"
+                <audio class="w-100" controls <?= $downloadUrl === null ? 'controlslist="nodownload"' : '' ?> preload="metadata" aria-label="<?= esc($mediaLabel, 'attr') ?>"
                        src="<?= esc($mediaUrl, 'attr') ?>"></audio>
                 <p class="form-text"><?= esc(lang('ContentVersion.playbackFallback')) ?></p>
             <?php elseif ($mediaType === 'VIDEO') : ?>
-                <video class="gic-content-video d-block w-100" controls playsinline preload="metadata"
+                <video class="gic-content-video d-block w-100" controls <?= $downloadUrl === null ? 'controlslist="nodownload"' : '' ?> playsinline preload="metadata"
                        aria-label="<?= esc($mediaLabel, 'attr') ?>" src="<?= esc($mediaUrl, 'attr') ?>"></video>
                 <p class="form-text"><?= esc(lang('ContentVersion.playbackFallback')) ?></p>
             <?php endif ?>

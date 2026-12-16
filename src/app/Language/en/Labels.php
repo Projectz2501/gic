@@ -20,6 +20,7 @@ return [
     ],
     'role' => [
         'ADMINISTRATOR' => 'ADMINISTRATOR',
+        'ARCHIVIST' => 'ARCHIVIST',
     ],
     'reportType' => [
         'AI_REVIEW' => 'AI Review',

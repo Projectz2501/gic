@@ -14,6 +14,7 @@ return [
     'closeMenu'          => 'Close menu',
     'skipToContent'      => 'Skip to content',
     'contentLibrary'     => 'Content library',
+    'contentArchive'     => 'Content archive',
     'administration'     => 'Administration',
     'more'               => 'More',
     'sortBy'             => 'Sort by',

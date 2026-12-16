@@ -201,7 +201,7 @@ class ModerationModel extends Model
             $published = [$versionStatuses[ST_APPROVED], $versionStatuses[ST_ARCHIVED]];
             foreach ($versions as $versionId) {
                 $part = $parts[$versionId] ?? null;
-                if ($part === null || $part['header_status'] !== ST_ACTIVE) {
+                if ($part === null || $part['header_status'] !== ST_ACTIVE || $part['archived_unreviewed']) {
                     return 'unavailableVersion';
                 }
                 $current = (int) $part['status_id'];
@@ -245,7 +245,8 @@ class ModerationModel extends Model
             return false;
         }
         foreach ($parts as $part) {
-            if ($part['header_status'] !== ST_ACTIVE || ! in_array($part['version_status'], [ST_APPROVED, ST_ARCHIVED], true)) {
+            if ($part['header_status'] !== ST_ACTIVE || $part['archived_unreviewed']
+                || ! in_array($part['version_status'], [ST_APPROVED, ST_ARCHIVED], true)) {
                 return false;
             }
         }
@@ -266,6 +267,7 @@ class ModerationModel extends Model
             SELECT content_version_id
             FROM content_version
             WHERE content_id = ? AND content_version_id > ?
+              AND archived_unreviewed = 0
               AND (status_id IN ? OR (status_id = ? AND status_before_report_id IN ?))
             LIMIT 1 FOR UPDATE
             SQL, [$contentId, $id, $considered, $reported, $considered]);
@@ -345,6 +347,7 @@ class ModerationModel extends Model
     {
         $result = $this->db->query(<<<'SQL'
             SELECT content_version.content_version_id, content_version.status_id, content_version.status_before_report_id,
+                   content_version.archived_unreviewed,
                    header_status.code AS header_status, version_status.code AS version_status
             FROM article_content
             JOIN content ON content.content_id = article_content.content_id

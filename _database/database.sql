@@ -132,6 +132,7 @@ CREATE TABLE `content_version` (
     `content` LONGTEXT NOT NULL,
     `filesize` FLOAT NOT NULL,
     `status_before_report_id` INT UNSIGNED NULL,
+    `archived_unreviewed` TINYINT NOT NULL DEFAULT 0,
     `created_at` DATETIME NOT NULL,
     `created_by` INT UNSIGNED NOT NULL,
     `updated_at` DATETIME NULL,

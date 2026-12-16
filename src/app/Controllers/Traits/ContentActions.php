@@ -16,15 +16,31 @@ trait ContentActions
         return session()->get(self::AUTH_USER_ID);
     }
 
+    private function inArchive(): bool
+    {
+        return str_starts_with(service('router')->getMatchedRouteOptions()['as'] ?? '', 'archive-');
+    }
+
+    private function contentResource(string $action): string
+    {
+        return ($this->inArchive() ? 'ARCHIVE_' : 'CONTENT_') . $action;
+    }
+
+    private function contentRoute(string $action): string
+    {
+        return ($this->inArchive() ? 'archive-' : 'content-') . $action;
+    }
+
     private function ownerId(string $resource): ?int
     {
-        return $this->hasAdministratorResource($resource) ? null : $this->actorId();
+        return str_starts_with($resource, 'ARCHIVE_') || $this->hasAdministratorResource($resource)
+            ? null : $this->actorId();
     }
 
     private function canAccessRecord(string $resource, int $createdBy): bool
     {
         return $this->hasGrantedResource($resource)
-            && ($createdBy === $this->actorId() || $this->hasAdministratorResource($resource));
+            && ($createdBy === $this->actorId() || $this->ownerId($resource) === null);
     }
 
     private function routeId(string $id): int

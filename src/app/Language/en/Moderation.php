@@ -29,7 +29,8 @@ return [
     'publicationBlocked'    => 'Publication is blocked',
 
     'openVersion'           => 'Review version',
-    'blockedArticle'        => 'Every attached version must be approved or archived before the article can be published.',
+    'blockedArticle'        => 'Each version must be approved or have been archived after approval.',
+    'supersededVersion'     => 'Archived before review. Replace this version with an approved one.',
     'checkFields'           => 'Review the form errors and try again.',
     'selectPieces'          => 'Select at least one piece to report.',
     'reportPieces'          => 'Select the pieces you want to report',
