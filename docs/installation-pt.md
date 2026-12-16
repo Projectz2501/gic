@@ -69,13 +69,7 @@ No **navegador do Windows**, abre estes endereços.
 - **GIC** — [http://localhost:8080/](http://localhost:8080/)
 - **Verificação da base de dados** — [http://localhost:8080/health](http://localhost:8080/health). Deve indicar `"status": "ok"` e `"database": "connected"`.
 
-Para entrar na área de administração de uma instalação nova, cria as contas de demonstração. Corre o comando no **Ubuntu**, dentro de `~/projects/gic`, depois de o setup terminar.
-
-```bash
-docker compose exec --user www-data app php spark db:seed DemoAdministrators
-```
-
-O comando requer uma tabela de utilizadores vazia. Cria `demo-admin` e `demo-admin-2` e mostra as palavras-passe uma vez no terminal. Guarda-as num local seguro. No GIC, usa a opção de início de sessão na barra lateral.
+Numa base de desenvolvimento nova, o setup cria o administrador `demo-admin` e sete contas de exemplo. No GIC, usa a opção de início de sessão na barra lateral. Para aceder à área de administração, entra com `demo-admin` e a palavra-passe inicial `123`. As sete contas de exemplo usam a mesma palavra-passe inicial. O setup mantém as contas de uma base de dados já instalada.
 
 Uma instalação nova tem a sua própria base de dados. Se precisares dos dados ou dos ficheiros carregados noutra máquina, segue o procedimento de cópia de segurança e restauro. [Guia de backup e restauro](https://github.com/Projectz2501/gic/blob/bd10c28e74fc9ce93f201fecc3b2b828b44ad393/README.md#L236)
 

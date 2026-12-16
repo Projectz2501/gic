@@ -40,7 +40,23 @@ fi
 
 mkdir -p src/writable/{cache,debugbar,logs,session,uploads}
 docker compose up -d --wait --wait-timeout 240
+
+# Remember a fresh database so a failed seed can be retried after migrations.
+seed_pending=src/writable/.gic-seed-pending
+table_count=$(docker compose exec -T db sh -c '
+    MYSQL_PWD="$MYSQL_PASSWORD" exec mysql --user="$MYSQL_USER" --database="$MYSQL_DATABASE" \
+        --batch --skip-column-names \
+        --execute="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
+')
+if [[ "$table_count" == 0 ]]; then
+    touch "$seed_pending"
+fi
+
 docker compose exec -T --user www-data app php spark migrate --all
+if [[ -f "$seed_pending" ]]; then
+    docker compose exec -T --user www-data app php spark db:seed DemoAdministrators
+    rm -f "$seed_pending"
+fi
 if [[ -f .gic-initializing ]]; then
     rm .gic-initializing
 fi

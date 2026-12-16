@@ -11,6 +11,63 @@ use Throwable;
 
 class DemoAdministrators extends Seeder
 {
+    private const PASSWORD = '123';
+
+    private const CONTENT_RESOURCES = [
+        'CONTENT_LIST',
+        'CONTENT_VIEW',
+        'CONTENT_ADD',
+        'CONTENT_EDIT',
+        'CONTENT_VERSION_LIST',
+        'CONTENT_VERSION_VIEW',
+        'CONTENT_VERSION_ADD',
+        'CONTENT_VERSION_EDIT',
+    ];
+
+    private const EXAMPLES = [
+        'Jornalista' => [
+            'username'  => 'joao.silva',
+            'name'      => 'João Silva',
+            'resources' => [...self::CONTENT_RESOURCES, 'ARTICLE_LIST', 'ARTICLE_VIEW', 'ARTICLE_ADD', 'ARTICLE_EDIT'],
+        ],
+        'Gestor Multimédia' => [
+            'username'  => 'marta.ferreira',
+            'name'      => 'Marta Ferreira',
+            'resources' => [...self::CONTENT_RESOURCES, 'CONTENT_ACCESS_ALL'],
+        ],
+        'Agência Noticiosa' => [
+            'username'  => 'ines.costa',
+            'name'      => 'Inês Costa',
+            'resources' => ['CONTENT_VIEW', 'CONTENT_ADD', 'CONTENT_VERSION_LIST', 'CONTENT_VERSION_VIEW', 'CONTENT_VERSION_ADD'],
+        ],
+        'Editor de Multimédia' => [
+            'username'  => 'tiago.pereira',
+            'name'      => 'Tiago Pereira',
+            'resources' => [...self::CONTENT_RESOURCES, 'CONTENT_ACCESS_ALL'],
+        ],
+        'Editor Responsável' => [
+            'username'  => 'ana.santos',
+            'name'      => 'Ana Santos',
+            'resources' => ['ARTICLE_LIST', 'ARTICLE_VIEW', 'ARTICLE_ADD', 'ARTICLE_EDIT'],
+        ],
+        'Equipa de Verificação' => [
+            'username'  => 'rita.almeida',
+            'name'      => 'Rita Almeida',
+            'resources' => [
+                'CONTENT_LIST', 'CONTENT_VIEW', 'CONTENT_VERSION_LIST', 'CONTENT_VERSION_VIEW', 'CONTENT_ACCESS_ALL',
+                'ARTICLE_LIST', 'ARTICLE_VIEW', 'REVIEW_CONTENT', 'REVIEW_ARTICLES', 'REPORT_CONTENT', 'REPORT_ARTICLES',
+            ],
+        ],
+        'Gestor de Sistema' => [
+            'username'  => 'pedro.rodrigues',
+            'name'      => 'Pedro Rodrigues',
+            'resources' => [
+                'CONTENT_LIST', 'CONTENT_VIEW', 'CONTENT_VERSION_LIST', 'CONTENT_VERSION_VIEW', 'CONTENT_ACCESS_ALL',
+                'ARTICLE_LIST', 'ARTICLE_VIEW',
+            ],
+        ],
+    ];
+
     public function run(): void
     {
         if (! is_cli() || ENVIRONMENT !== 'development') {
@@ -25,22 +82,20 @@ class DemoAdministrators extends Seeder
 
         try {
             if ($this->db->table('user')->countAll() !== 0) {
-                throw new RuntimeException('Demo seeding requires an empty user table. Existing accounts were preserved.');
-            }
+                CLI::write('Demo accounts skipped because the user table already contains records.');
 
-            $passwords = [
-                'demo-admin'   => bin2hex(random_bytes(16)),
-                'demo-admin-2' => bin2hex(random_bytes(16)),
-            ];
+                return;
+            }
 
             if (! $this->db->transBegin()) {
                 throw new RuntimeException('Could not start the demo seed transaction.');
             }
 
             try {
-                $this->createAccounts($passwords);
+                $audit = $this->createAdministrator();
                 $this->call(UserAdministration::class);
                 $this->call(Masterdata::class);
+                $this->createExamples($audit);
                 if (! $this->db->transStatus() || ! $this->db->transCommit()) {
                     throw new RuntimeException('Could not commit the demo accounts.');
                 }
@@ -52,13 +107,10 @@ class DemoAdministrators extends Seeder
             $this->db->query('SELECT RELEASE_LOCK(?)', [$lockName]);
         }
 
-        CLI::write('Local administrator credentials');
-        foreach ($passwords as $username => $password) {
-            CLI::write($username . ' ' . $password);
-        }
+        CLI::write('Local demo accounts created. Initial password: ' . self::PASSWORD);
     }
 
-    private function createAccounts(array $passwords): void
+    private function createAdministrator(): array
     {
         $now = date('Y-m-d H:i:s');
         $statuses = $this->db->table('status')->where('code', ST_ACTIVE)->limit(2)->get()->getResultArray();
@@ -92,14 +144,7 @@ class DemoAdministrators extends Seeder
             'username' => 'demo-admin',
             'name'     => 'Demo Administrator',
             'email'    => 'demo-admin@example.test',
-            'password' => password_hash($passwords['demo-admin'], User::PASSWORD_ALGORITHM),
-            'role_id'  => $roleId,
-        ] + $audit);
-        $this->insert('user', [
-            'username' => 'demo-admin-2',
-            'name'     => 'Demo Administrator 2',
-            'email'    => 'demo-admin-2@example.test',
-            'password' => password_hash($passwords['demo-admin-2'], User::PASSWORD_ALGORITHM),
+            'password' => password_hash(self::PASSWORD, User::PASSWORD_ALGORITHM),
             'role_id'  => $roleId,
         ] + $audit);
 
@@ -109,6 +154,30 @@ class DemoAdministrators extends Seeder
             'module' => 'DASHBOARD',
         ] + $audit);
         $this->insert('role_resource', ['role_id' => $roleId, 'resource_id' => $resourceId]);
+
+        return $audit;
+    }
+
+    private function createExamples(array $audit): void
+    {
+        $resources = $this->db->table('resource')->select('code, resource_id')->get()->getResultArray();
+        $resourceIds = array_column($resources, 'resource_id', 'code');
+
+        foreach (self::EXAMPLES as $role => $example) {
+            $roleId = $this->insert('role', ['name' => $role] + $audit);
+            $this->insert('user', [
+                'username' => $example['username'],
+                'name'     => $example['name'],
+                'email'    => $example['username'] . '@example.test',
+                'password' => password_hash(self::PASSWORD, User::PASSWORD_ALGORITHM),
+                'role_id'  => $roleId,
+            ] + $audit);
+
+            foreach (['DASHBOARD_VIEW', ...$example['resources']] as $code) {
+                $resourceId = $resourceIds[$code] ?? throw new RuntimeException('Missing demo resource ' . $code . '.');
+                $this->insert('role_resource', ['role_id' => $roleId, 'resource_id' => $resourceId]);
+            }
+        }
     }
 
     private function insert(string $table, array $row): int
