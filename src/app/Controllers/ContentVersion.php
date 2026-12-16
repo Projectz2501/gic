@@ -27,27 +27,25 @@ class ContentVersion extends BaseController
 
     public function index(string $contentId): ResponseInterface
     {
-        $resource = $this->contentResource('VERSION_LIST');
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VERSION_LIST')) !== null) {
             return $denial;
         }
 
-        $parent = $this->findParent($contentId, $resource);
+        $parent = $this->findParent($contentId, 'CONTENT_VERSION_LIST');
 
-        return redirect()->route($this->contentRoute('version-list'), [$parent[ContentModel::KEY]]);
+        return redirect()->route('content-version-list', [$parent[ContentModel::KEY]]);
     }
 
     public function list(string $contentId): ResponseInterface
     {
-        $resource = $this->contentResource('VERSION_LIST');
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VERSION_LIST')) !== null) {
             return $denial;
         }
 
-        $parent = $this->findParent($contentId, $resource);
+        $parent = $this->findParent($contentId, 'CONTENT_VERSION_LIST');
         $parentId = (int) $parent[ContentModel::KEY];
         $model = model(ContentVersionModel::class);
-        $rows = $this->listRows($parent, $model->listPage($parentId, $this->ownerId($resource), $this->inArchive()));
+        $rows = $this->listRows($parent, $model->listPage($parentId, $this->ownerId('CONTENT_VERSION_LIST')));
         $pager = $model->pager;
 
         return $this->renderPage('content_version/list', [
@@ -57,15 +55,12 @@ class ContentVersion extends BaseController
             'rows'             => $rows,
             'listColumns'      => array_map('lang', self::LIST_COLUMNS),
             'recordNameColumn' => ContentVersionModel::FIELD,
-            'addUrl'           => $this->hasGrantedResource($this->contentResource('VERSION_ADD'))
-                ? url_to($this->contentRoute('version-add'), $parentId) : null,
+            'addUrl'           => $this->hasGrantedResource('CONTENT_VERSION_ADD') ? url_to('content-version-add', $parentId) : null,
             'addLabel'         => lang('ContentVersion.add'),
-            'showActions'      => $this->hasGrantedResource($this->contentResource('VERSION_VIEW'))
-                || $this->canDownloadFromList()
-                || $this->hasGrantedResource($this->contentResource('VERSION_EDIT')),
+            'showActions'      => $this->hasGrantedResource('CONTENT_VERSION_VIEW') || $this->hasGrantedResource('CONTENT_VERSION_EDIT'),
             'emptyMessage'     => lang('ContentVersion.empty'),
             'pagination'       => $pager->links(),
-            'dataTableUrl'     => url_to($this->contentRoute('version-data'), $parentId),
+            'dataTableUrl'     => url_to('content-version-data', $parentId),
             'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
             'backUrl'          => $this->backUrl($parent, includeVersions: false),
         ]);
@@ -73,16 +68,13 @@ class ContentVersion extends BaseController
 
     public function ajax_list(string $contentId): ResponseInterface
     {
-        $resource = $this->contentResource('VERSION_LIST');
-        if (! $this->hasGrantedResource($resource)) {
+        if (! $this->hasGrantedResource('CONTENT_VERSION_LIST')) {
             return $this->deniedJson();
         }
 
-        $parent = $this->findParent($contentId, $resource);
+        $parent = $this->findParent($contentId, 'CONTENT_VERSION_LIST');
         $parentId = (int) $parent[ContentModel::KEY];
-        $table = model(ContentVersionModel::class)->tableData(
-            $parentId, $this->request->getGet(), $this->ownerId($resource), $this->inArchive(),
-        );
+        $table = model(ContentVersionModel::class)->tableData($parentId, $this->request->getGet(), $this->ownerId('CONTENT_VERSION_LIST'));
         $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
             'actions' => view('gic/crud/actions', ['actions' => $row['actions']]),
         ], $this->listRows($parent, $table['data']));
@@ -92,15 +84,14 @@ class ContentVersion extends BaseController
 
     public function add(string $contentId): ResponseInterface
     {
-        $resource = $this->contentResource('VERSION_ADD');
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VERSION_ADD')) !== null) {
             return $denial;
         }
 
-        $parent = $this->findParent($contentId, $resource);
-        $formUrl = url_to($this->contentRoute('version-add'), $parent[ContentModel::KEY]);
+        $parent = $this->findParent($contentId, 'CONTENT_VERSION_ADD');
+        $formUrl = url_to('content-version-add', $parent[ContentModel::KEY]);
         if ($this->request->getMethod() === 'POST') {
-            return $this->save($formUrl, $parent, $resource, null);
+            return $this->save($formUrl, $parent, 'CONTENT_VERSION_ADD', null);
         } else {
             return $this->form('frmadd', $formUrl, $parent, null);
         }
@@ -108,14 +99,13 @@ class ContentVersion extends BaseController
 
     public function view(string $contentId, string $id): ResponseInterface
     {
-        $resource = $this->contentResource('VERSION_VIEW');
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VERSION_VIEW')) !== null) {
             return $denial;
         }
 
-        $parent = $this->findParent($contentId, $resource);
+        $parent = $this->findParent($contentId, 'CONTENT_VERSION_VIEW');
         $parentId = (int) $parent[ContentModel::KEY];
-        $version = $this->findVersion($parentId, $id, $resource, includeMedia: false);
+        $version = $this->findVersion($parentId, $id, 'CONTENT_VERSION_VIEW', includeMedia: false);
         $versionId = (int) $version[ContentVersionModel::KEY];
         $payload = ContentPayload::read($version['content']);
 
@@ -132,38 +122,25 @@ class ContentVersion extends BaseController
                 lang('Content.status')        => LocalizedLabels::label('status', $version['status_code'], $version['status_name']),
                 lang('ContentVersion.size')   => lang('ContentVersion.bytes', [(int) $version['filesize']]),
                 lang('Gic.created')           => LocalizedLabels::date($version['created_at']),
-                lang('Gic.createdBy')         => $this->inArchive() && (int) $parent['is_anonymous'] === 1
-                    ? null : $version['created_by_name'],
+                lang('Gic.createdBy')         => $version['created_by_name'],
             ], static fn ($value): bool => $value !== null),
             'textPayload'   => $payload['text'] ?? null,
             'mediaType'     => $payload['type'],
             'mediaLabel'    => $version['name'],
-            'mediaUrl'      => isset($payload['base64']) ? url_to($this->contentRoute('version-media'), $parentId, $versionId) : null,
-            'downloadUrl'   => isset($payload['base64']) && $this->hasGrantedResource($this->downloadResource())
-                ? url_to($this->contentRoute('version-download'), $parentId, $versionId) : null,
+            'mediaUrl'      => isset($payload['base64']) ? url_to('content-version-media', $parentId, $versionId) : null,
+            'downloadUrl'   => isset($payload['base64']) ? url_to('content-version-download', $parentId, $versionId) : null,
             'detailActions' => $this->actions($parent, $versionId),
             'backUrl'       => $this->backUrl($parent),
         ]);
     }
 
-    private function downloadResource(): string
-    {
-        return $this->inArchive() ? 'ARCHIVE_VERSION_DOWNLOAD' : 'CONTENT_VERSION_VIEW';
-    }
-
-    private function canDownloadFromList(): bool
-    {
-        return $this->inArchive() && $this->hasGrantedResource($this->downloadResource());
-    }
-
     public function download(string $contentId, string $id): ResponseInterface
     {
-        $resource = $this->downloadResource();
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VERSION_VIEW')) !== null) {
             return $denial;
         }
 
-        $media = $this->findMedia($contentId, $id, $resource);
+        $media = $this->findMedia($contentId, $id);
 
         return $this->response->download($media['filename'], $media['bytes'])
             ->setHeader('X-Content-Type-Options', 'nosniff')
@@ -172,12 +149,11 @@ class ContentVersion extends BaseController
 
     public function media(string $contentId, string $id): ResponseInterface
     {
-        $resource = $this->contentResource('VERSION_VIEW');
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VERSION_VIEW')) !== null) {
             return $denial;
         }
 
-        $media = $this->findMedia($contentId, $id, $resource);
+        $media = $this->findMedia($contentId, $id);
         session()->close();
 
         // Without a matching validator, If-Range requests receive the complete representation.
@@ -194,16 +170,15 @@ class ContentVersion extends BaseController
 
     public function edit(string $contentId, string $id): ResponseInterface
     {
-        $resource = $this->contentResource('VERSION_EDIT');
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VERSION_EDIT')) !== null) {
             return $denial;
         }
 
-        $parent = $this->findParent($contentId, $resource);
-        $source = $this->findVersion((int) $parent[ContentModel::KEY], $id, $resource);
-        $formUrl = url_to($this->contentRoute('version-edit'), $parent[ContentModel::KEY], $source[ContentVersionModel::KEY]);
+        $parent = $this->findParent($contentId, 'CONTENT_VERSION_EDIT');
+        $source = $this->findVersion((int) $parent[ContentModel::KEY], $id, 'CONTENT_VERSION_EDIT');
+        $formUrl = url_to('content-version-edit', $parent[ContentModel::KEY], $source[ContentVersionModel::KEY]);
         if ($this->request->getMethod() === 'POST') {
-            return $this->save($formUrl, $parent, $resource, $source);
+            return $this->save($formUrl, $parent, 'CONTENT_VERSION_EDIT', $source);
         } else {
             return $this->form('frmedit', $formUrl, $parent, $source);
         }
@@ -243,7 +218,6 @@ class ContentVersion extends BaseController
                 $statusId,
                 $this->actorId(),
                 $source === null ? null : (int) $source[ContentVersionModel::KEY],
-                $this->inArchive(),
             );
         } catch (DatabaseException $exception) {
             log_message('error', 'Could not save version for content {id}.', ['id' => $parentId]);
@@ -292,20 +266,13 @@ class ContentVersion extends BaseController
 
     private function listRows(array $parent, array $rows): array
     {
-        $canView = $this->canAccessRecord($this->contentResource('VERSION_VIEW'), (int) $parent['created_by']);
-        $parentId = (int) $parent[ContentModel::KEY];
-        $fileIds = $rows !== [] && $this->canDownloadFromList()
-            ? model(ContentVersionModel::class)->archiveFileIds($parentId, array_column($rows, ContentVersionModel::KEY))
-            : [];
+        $canView = $this->canAccessRecord('CONTENT_VERSION_VIEW', (int) $parent['created_by']);
         foreach ($rows as &$row) {
             $versionId = (int) $row[ContentVersionModel::KEY];
             $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
             $row['created_at'] = LocalizedLabels::date($row['created_at']);
-            $row['actions'] = [
-                'viewUrl'       => $canView ? url_to($this->contentRoute('version-view'), $parentId, $versionId) : null,
-                'downloadUrl'   => in_array($versionId, $fileIds, true) ? url_to('archive-version-download', $parentId, $versionId) : null,
-                'downloadLabel' => lang('ContentVersion.download'),
-            ] + $this->actions($parent, $versionId);
+            $row['actions'] = ['viewUrl' => $canView ? url_to('content-version-view', $parent[ContentModel::KEY], $versionId) : null]
+                + $this->actions($parent, $versionId);
         }
         unset($row);
 
@@ -315,8 +282,8 @@ class ContentVersion extends BaseController
     private function actions(array $parent, int $id): array
     {
         return [
-            'editUrl'   => $this->canAccessRecord($this->contentResource('VERSION_EDIT'), (int) $parent['created_by'])
-                ? url_to($this->contentRoute('version-edit'), $parent[ContentModel::KEY], $id) : null,
+            'editUrl'   => $this->canAccessRecord('CONTENT_VERSION_EDIT', (int) $parent['created_by'])
+                ? url_to('content-version-edit', $parent[ContentModel::KEY], $id) : null,
             'editLabel' => lang('ContentVersion.revise'),
             'deleteUrl' => null,
         ];
@@ -324,7 +291,7 @@ class ContentVersion extends BaseController
 
     private function findParent(string $id, string $resource): array
     {
-        $record = model(ContentModel::class)->record($this->routeId($id), $this->ownerId($resource), $this->inArchive());
+        $record = model(ContentModel::class)->record($this->routeId($id), $this->ownerId($resource));
         if ($record === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -332,9 +299,9 @@ class ContentVersion extends BaseController
         return $record;
     }
 
-    private function findMedia(string $contentId, string $id, string $resource): array
+    private function findMedia(string $contentId, string $id): array
     {
-        $version = $this->findVersion($this->routeId($contentId), $id, $resource);
+        $version = $this->findVersion($this->routeId($contentId), $id, 'CONTENT_VERSION_VIEW');
         $payload = ContentPayload::read($version['content']);
         $bytes = isset($payload['base64']) ? base64_decode($payload['base64'], true) : false;
         if ($bytes === false || $bytes === '' || strlen($bytes) > PayloadConfig::MAX_UPLOAD_KIB * 1024) {
@@ -350,9 +317,7 @@ class ContentVersion extends BaseController
 
     private function findVersion(int $contentId, string $id, string $resource, bool $includeMedia = true): array
     {
-        $record = model(ContentVersionModel::class)->record(
-            $contentId, $this->routeId($id), $this->ownerId($resource), $includeMedia, $this->inArchive(),
-        );
+        $record = model(ContentVersionModel::class)->record($contentId, $this->routeId($id), $this->ownerId($resource), $includeMedia);
         if ($record === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -365,14 +330,14 @@ class ContentVersion extends BaseController
         $trail = $this->breadcrumbParents($parent, $includeVersions);
 
         return $trail[array_key_last($trail)]['url']
-            ?? url_to($this->hasGrantedResource($this->contentResource('LIST')) ? $this->contentRoute('list') : 'content');
+            ?? url_to($this->hasGrantedResource('CONTENT_LIST') ? 'content-list' : 'content');
     }
 
     private function breadcrumbParents(array $parent, bool $includeVersions = true): array
     {
-        $destinations = [$this->contentResource('VIEW') => [$this->contentRoute('view'), $parent['name']]];
+        $destinations = ['CONTENT_VIEW' => ['content-view', $parent['name']]];
         if ($includeVersions) {
-            $destinations[$this->contentResource('VERSION_LIST')] = [$this->contentRoute('version-list'), lang('Content.versions')];
+            $destinations['CONTENT_VERSION_LIST'] = ['content-version-list', lang('Content.versions')];
         }
 
         $trail = [];

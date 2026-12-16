@@ -7,11 +7,6 @@ use CodeIgniter\Config\BaseConfig;
 class Administration extends BaseConfig
 {
     public const ROLE_NAME = 'ADMINISTRATOR';
-    public const ARCHIVIST_ROLE = 'ARCHIVIST';
-    public const ARCHIVIST_GRANTS = [
-        'DASHBOARD_VIEW', 'ARCHIVE_LIST', 'ARCHIVE_VIEW', 'ARCHIVE_VERSION_LIST',
-        'ARCHIVE_VERSION_VIEW', 'ARCHIVE_VERSION_ADD', 'ARCHIVE_VERSION_EDIT',
-    ];
     public const WRITE_LOCK_PREFIX = 'gic-admin-write-';
 
     public const RESOURCES = [
@@ -38,15 +33,6 @@ class Administration extends BaseConfig
             'CONTENT_VERSION_VIEW' => 'View content versions',
             'CONTENT_VERSION_ADD'  => 'Add content versions',
             'CONTENT_VERSION_EDIT' => 'Create content revisions',
-        ],
-        'ARCHIVE' => [
-            'ARCHIVE_LIST'             => 'List active content from all authors',
-            'ARCHIVE_VIEW'             => 'View content details',
-            'ARCHIVE_VERSION_LIST'     => 'List all content versions',
-            'ARCHIVE_VERSION_VIEW'     => 'View and preview versions',
-            'ARCHIVE_VERSION_DOWNLOAD' => 'Download version files',
-            'ARCHIVE_VERSION_ADD'      => 'Add versions',
-            'ARCHIVE_VERSION_EDIT'     => 'Create revisions from existing versions',
         ],
         'ARTICLE' => [
             'ARTICLE_LIST' => 'List articles',

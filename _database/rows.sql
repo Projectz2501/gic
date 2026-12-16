@@ -135,13 +135,6 @@ INSERT INTO `resource` (`code`, `name`, `module`, `created_at`, `created_by`, `s
     ('CONTENT_VERSION_VIEW', 'View content versions', 'CONTENT', @gic_seed_time, 1, @gic_active_status_id),
     ('CONTENT_VERSION_ADD', 'Add content versions', 'CONTENT', @gic_seed_time, 1, @gic_active_status_id),
     ('CONTENT_VERSION_EDIT', 'Create content revisions', 'CONTENT', @gic_seed_time, 1, @gic_active_status_id),
-    ('ARCHIVE_LIST', 'List active content from all authors', 'ARCHIVE', @gic_seed_time, 1, @gic_active_status_id),
-    ('ARCHIVE_VIEW', 'View content details', 'ARCHIVE', @gic_seed_time, 1, @gic_active_status_id),
-    ('ARCHIVE_VERSION_LIST', 'List all content versions', 'ARCHIVE', @gic_seed_time, 1, @gic_active_status_id),
-    ('ARCHIVE_VERSION_VIEW', 'View and preview versions', 'ARCHIVE', @gic_seed_time, 1, @gic_active_status_id),
-    ('ARCHIVE_VERSION_DOWNLOAD', 'Download version files', 'ARCHIVE', @gic_seed_time, 1, @gic_active_status_id),
-    ('ARCHIVE_VERSION_ADD', 'Add versions', 'ARCHIVE', @gic_seed_time, 1, @gic_active_status_id),
-    ('ARCHIVE_VERSION_EDIT', 'Create revisions from existing versions', 'ARCHIVE', @gic_seed_time, 1, @gic_active_status_id),
     -- ARTICLE resource definitions.
     ('ARTICLE_LIST', 'List articles', 'ARTICLE', @gic_seed_time, 1, @gic_active_status_id),
     ('ARTICLE_VIEW', 'View articles', 'ARTICLE', @gic_seed_time, 1, @gic_active_status_id),
@@ -169,14 +162,6 @@ INSERT INTO `resource` (`code`, `name`, `module`, `created_at`, `created_by`, `s
 INSERT INTO `role_resource` (`role_id`, `resource_id`)
 SELECT @gic_admin_role_id, `resource_id`
 FROM `resource`;
-
-INSERT INTO `role` (`name`, `created_at`, `created_by`, `status_id`) VALUES
-    ('ARCHIVIST', @gic_seed_time, 1, @gic_active_status_id);
-SET @gic_archivist_id = LAST_INSERT_ID();
-INSERT INTO `role_resource` (`role_id`, `resource_id`)
-SELECT @gic_archivist_id, `resource_id` FROM `resource`
-WHERE `code` IN ('DASHBOARD_VIEW', 'ARCHIVE_LIST', 'ARCHIVE_VIEW', 'ARCHIVE_VERSION_LIST',
-                'ARCHIVE_VERSION_VIEW', 'ARCHIVE_VERSION_ADD', 'ARCHIVE_VERSION_EDIT');
 
 -- Default content and report types from src/app/Database/Seeds/Masterdata.php.
 INSERT INTO `content_type` (`code`, `name`, `created_at`, `created_by`, `status_id`) VALUES

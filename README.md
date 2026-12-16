@@ -320,27 +320,14 @@ The layout loads the local Select2 4.2.0 and jQuery 4.1.0 assets once on pages t
 
 ## Content and versions
 
-The library is at `/content/list`. The content archive at `/archive/list` shows active content from all authors, including every version regardless of its status. On an existing installation with an active administrator, apply the migration after updating the application.
+The Content sidebar links to `/content/list`. After deploying to an existing installation, run the Content status migration and register its action grants.
 
 ```bash
-docker compose exec --user www-data app php spark migrate --all
+docker compose exec --user www-data app php spark migrate
+docker compose exec --user www-data app php spark db:seed UserAdministration
 ```
 
-Assign `ARCHIVIST` in **Users → Edit**. The role includes dashboard access and the following archive permissions. Adjust these individually under **Roles → Edit → Resources**.
-
-| Action | Permission | Archivist default |
-| --- | --- | --- |
-| List active content | `ARCHIVE_LIST` | Yes |
-| View content details | `ARCHIVE_VIEW` | Yes |
-| List all versions | `ARCHIVE_VERSION_LIST` | Yes |
-| View and preview a version | `ARCHIVE_VERSION_VIEW` | Yes |
-| Download a file | `ARCHIVE_VERSION_DOWNLOAD` | No |
-| Add a version | `ARCHIVE_VERSION_ADD` | Yes |
-| Create a revision from a version | `ARCHIVE_VERSION_EDIT` | Yes |
-
-Creating content saves an active header and its first submitted version together. Adding a version, revising a version or editing the content in a way that creates a version archives every pending submission for that content in the same transaction. The new version enters review. Previously approved versions remain available to linked articles. Versions archived before approval cannot be published. Existing article links stay on their original versions.
-
-Changing the header type requires a new payload. Media is stored as Base64 in the version row. The upload limit is 10 MB. Library playback and downloads use the version's view permission. In the archive, the download permission controls the download action and endpoint. Browsers still receive the media bytes for inline previews.
+Creating content saves a Submitted header and its first Submitted version together. Editing content or a version appends a Submitted version and keeps the previous payload. Changing the header type requires a new payload. Media is stored as Base64 in the version row. The version reader shows text and images and plays supported audio and video formats inline. Playback and downloads use the version's view permission. The upload limit is 10 MB.
 
 ## AI analysis in content reviews
 

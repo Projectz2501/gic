@@ -160,9 +160,6 @@ abstract class BaseController extends Controller
         if ($this->hasGrantedResource('CONTENT_LIST')) {
             $links[] = $this->navigationLink($path, 'content', 'content-list', 'Gic.contentLibrary');
         }
-        if ($this->hasGrantedResource('ARCHIVE_LIST')) {
-            $links[] = $this->navigationLink($path, 'archive', 'archive-list', 'Gic.contentArchive');
-        }
         if ($this->hasGrantedResource('ARTICLE_LIST')) {
             $links[] = $this->navigationLink($path, 'article', 'article-list', 'Article.title');
         } elseif ($this->hasGrantedResource('ARTICLE_ADD')) {

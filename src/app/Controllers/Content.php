@@ -26,45 +26,42 @@ class Content extends BaseController
 
     public function index(): ResponseInterface
     {
-        return $this->denyUnlessAllowed($this->contentResource('LIST')) ?? redirect()->route($this->contentRoute('list'));
+        return $this->denyUnlessAllowed('CONTENT_LIST') ?? redirect()->route('content-list');
     }
 
     public function list(): ResponseInterface
     {
-        $resource = $this->contentResource('LIST');
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_LIST')) !== null) {
             return $denial;
         }
 
         $model = model(ContentModel::class);
-        $rows = $this->listRows($model->listPage($this->ownerId($resource), $this->inArchive()));
+        $rows = $this->listRows($model->listPage($this->ownerId('CONTENT_LIST')));
         $pager = $model->pager;
 
         return $this->renderPage('content/list', [
-            'title'            => lang($this->inArchive() ? 'Gic.contentArchive' : 'Gic.contentLibrary'),
+            'title'            => lang('Gic.contentLibrary'),
             'rows'             => $rows,
             'listColumns'      => array_map('lang', self::LIST_COLUMNS),
             'recordNameColumn' => ContentModel::FIELD,
-            'addUrl'           => ! $this->inArchive() && $this->hasGrantedResource('CONTENT_ADD') ? url_to('content-add') : null,
+            'addUrl'           => $this->hasGrantedResource('CONTENT_ADD') ? url_to('content-add') : null,
             'addLabel'         => lang('Content.add'),
-            'showActions'      => $this->hasGrantedResource($this->contentResource('VIEW'))
-                || (! $this->inArchive() && $this->hasGrantedResource('CONTENT_EDIT'))
-                || $this->hasGrantedResource($this->contentResource('VERSION_LIST')),
+            'showActions'      => $this->hasGrantedResource('CONTENT_VIEW') || $this->hasGrantedResource('CONTENT_EDIT')
+                || $this->hasGrantedResource('CONTENT_VERSION_LIST'),
             'emptyMessage'     => lang('Content.empty'),
             'pagination'       => $pager->links(),
-            'dataTableUrl'     => url_to($this->contentRoute('data')),
+            'dataTableUrl'     => url_to('content-data'),
             'dataTableStart'   => ($pager->getCurrentPage() - 1) * $pager->getPerPage(),
         ]);
     }
 
     public function ajax_list(): ResponseInterface
     {
-        $resource = $this->contentResource('LIST');
-        if (! $this->hasGrantedResource($resource)) {
+        if (! $this->hasGrantedResource('CONTENT_LIST')) {
             return $this->deniedJson();
         }
 
-        $table = model(ContentModel::class)->tableData($this->request->getGet(), $this->ownerId($resource), $this->inArchive());
+        $table = model(ContentModel::class)->tableData($this->request->getGet(), $this->ownerId('CONTENT_LIST'));
         $table['data'] = array_map(static fn (array $row): array => array_intersect_key($row, self::LIST_COLUMNS) + [
             'actions' => view('gic/crud/actions', ['actions' => $row['actions']]),
         ], $this->listRows($table['data']));
@@ -109,13 +106,11 @@ class Content extends BaseController
 
     public function view(string $id): ResponseInterface
     {
-        $resource = $this->contentResource('VIEW');
-        if (($denial = $this->denyUnlessAllowed($resource)) !== null) {
+        if (($denial = $this->denyUnlessAllowed('CONTENT_VIEW')) !== null) {
             return $denial;
         }
 
-        $record = $this->findRecord($id, $resource);
-        $anonymous = $this->inArchive() && (int) $record['is_anonymous'] === 1;
+        $record = $this->findRecord($id, 'CONTENT_VIEW');
 
         return $this->renderPage('content/frmview', [
             'title'         => lang('Content.view'),
@@ -127,9 +122,9 @@ class Content extends BaseController
                 lang('Content.status')    => LocalizedLabels::label('status', $record['status_code'], $record['status_name']),
                 lang('Content.anonymous') => $this->anonymityLabel($record),
                 lang('Gic.created')       => LocalizedLabels::date($record['created_at']),
-                lang('Gic.createdBy')     => $anonymous ? null : $record['created_by_name'],
+                lang('Gic.createdBy')     => $record['created_by_name'],
                 lang('Gic.updated')       => LocalizedLabels::date($record['updated_at']),
-                lang('Gic.updatedBy')     => $anonymous ? null : $record['updated_by_name'],
+                lang('Gic.updatedBy')     => $record['updated_by_name'],
             ], static fn ($value): bool => $value !== null),
             'detailActions' => $this->actions($record),
             'backUrl'       => $this->backUrl(),
@@ -274,8 +269,8 @@ class Content extends BaseController
             $row['type_name'] = LocalizedLabels::namedType('contentType', $row['type_code'], $row['type_name']);
             $row['status_name'] = LocalizedLabels::label('status', $row['status_code'], $row['status_name']);
             $row['anonymous_label'] = $this->anonymityLabel($row);
-            $row['actions'] = ['viewUrl' => $this->canAccessRecord($this->contentResource('VIEW'), (int) $row['created_by'])
-                ? url_to($this->contentRoute('view'), $id) : null] + $this->actions($row);
+            $row['actions'] = ['viewUrl' => $this->canAccessRecord('CONTENT_VIEW', (int) $row['created_by'])
+                ? url_to('content-view', $id) : null] + $this->actions($row);
         }
         unset($row);
 
@@ -293,10 +288,9 @@ class Content extends BaseController
         $createdBy = (int) $record['created_by'];
 
         return [
-            'relatedUrl'   => $this->canAccessRecord($this->contentResource('VERSION_LIST'), $createdBy)
-                ? url_to($this->contentRoute('version-list'), $id) : null,
+            'relatedUrl'   => $this->canAccessRecord('CONTENT_VERSION_LIST', $createdBy) ? url_to('content-version-list', $id) : null,
             'relatedLabel' => lang('Content.versions'),
-            'editUrl'      => ! $this->inArchive() && $this->canAccessRecord('CONTENT_EDIT', $createdBy) ? url_to('content-edit', $id) : null,
+            'editUrl'      => $this->canAccessRecord('CONTENT_EDIT', $createdBy) ? url_to('content-edit', $id) : null,
             'editLabel'    => lang('Content.edit'),
             'deleteUrl'    => null,
         ];
@@ -304,7 +298,7 @@ class Content extends BaseController
 
     private function findRecord(string $id, string $resource): array
     {
-        $record = model(ContentModel::class)->record($this->routeId($id), $this->ownerId($resource), $this->inArchive());
+        $record = model(ContentModel::class)->record($this->routeId($id), $this->ownerId($resource));
         if ($record === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -314,6 +308,6 @@ class Content extends BaseController
 
     private function backUrl(): string
     {
-        return $this->hasGrantedResource($this->contentResource('LIST')) ? url_to($this->contentRoute('list')) : url_to('content');
+        return $this->hasGrantedResource('CONTENT_LIST') ? url_to('content-list') : url_to('content');
     }
 }

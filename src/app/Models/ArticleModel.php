@@ -57,7 +57,6 @@ class ArticleModel extends Model
 
         return $this->selectPreview($query)
             ->select('article_content.article_id, article_content.order, article_content.is_inline')
-            ->select('content_version.archived_unreviewed')
             ->select('content_status.code AS header_status, version_status.code AS version_status, version_status.name AS version_status_name')
             ->orderBy('article_content.order')
             ->get()
@@ -247,7 +246,6 @@ class ArticleModel extends Model
         $query->join('status AS article_status', 'article_status.status_id = article.status_id')
             ->join('status AS previous_version_status', 'previous_version_status.status_id = content_version.status_before_report_id', 'left')
             ->where('content_status.code', ST_ACTIVE)
-            ->where('content_version.archived_unreviewed', 0)
             ->groupStart()
                 ->whereIn('version_status.code', [ST_APPROVED, ST_ARCHIVED])
                 ->orGroupStart()

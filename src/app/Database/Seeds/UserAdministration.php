@@ -9,7 +9,7 @@ use Throwable;
 
 class UserAdministration extends Seeder
 {
-    public function run(bool $archiveOnly = false): void
+    public function run(): void
     {
         $lockName = 'gic-users-rbac-' . sha1($this->db->getDatabase());
         $lock = $this->db->query('SELECT GET_LOCK(?, 10) AS acquired', [$lockName])->getRowArray();
@@ -23,7 +23,7 @@ class UserAdministration extends Seeder
             }
 
             try {
-                $this->grantResources($archiveOnly);
+                $this->grantResources();
                 if (! $this->db->transStatus() || ! $this->db->transCommit()) {
                     throw new RuntimeException('Could not commit user administration permissions.');
                 }
@@ -36,7 +36,7 @@ class UserAdministration extends Seeder
         }
     }
 
-    private function grantResources(bool $archiveOnly): void
+    private function grantResources(): void
     {
         $status = $this->oneRecord('status', ['code' => ST_ACTIVE]);
         $role = $this->oneRecord('role', ['name' => Administration::ROLE_NAME, 'status_id' => $status['status_id']]);
@@ -52,34 +52,7 @@ class UserAdministration extends Seeder
         }
 
         foreach (Administration::RESOURCES as $module => $resources) {
-            if ($archiveOnly && $module !== 'ARCHIVE') {
-                continue;
-            }
             $this->grantModule($module, $resources, (int) $role['role_id'], (int) $status['status_id'], (int) $actor['user_id']);
-        }
-        $this->createArchivist((int) $status['status_id'], (int) $actor['user_id']);
-    }
-
-    private function createArchivist(int $statusId, int $actorId): void
-    {
-        // A subsequent seed must respect changes to the role made in the administration UI.
-        if ($this->oneRecord('role', ['name' => Administration::ARCHIVIST_ROLE], false) !== null) {
-            return;
-        }
-
-        if (! $this->db->table('role')->insert([
-            'name' => Administration::ARCHIVIST_ROLE, 'status_id' => $statusId,
-            'created_at' => date('Y-m-d H:i:s'), 'created_by' => $actorId,
-        ])) {
-            throw new RuntimeException('Could not create the archivist role.');
-        }
-
-        $roleId = $this->db->insertID();
-        foreach (Administration::ARCHIVIST_GRANTS as $code) {
-            $resource = $this->oneRecord('resource', ['code' => $code, 'status_id' => $statusId]);
-            if (! $this->db->table('role_resource')->insert(['role_id' => $roleId, 'resource_id' => $resource['resource_id']])) {
-                throw new RuntimeException('Could not grant archivist resource ' . $code . '.');
-            }
         }
     }
 

@@ -24,19 +24,19 @@ class ContentModel extends Model
         'name', 'content_type_id', 'status_id', 'is_anonymous', 'created_at', 'created_by', 'updated_at', 'updated_by',
     ];
 
-    public function listPage(?int $ownerId, bool $activeOnly = false): array
+    public function listPage(?int $ownerId): array
     {
-        $this->recordQuery($this->builder(), $ownerId, $activeOnly);
+        $this->recordQuery($this->builder(), $ownerId);
 
         return $this->orderBy('content.name')->orderBy('content.content_id')->paginate(self::DATATABLE_PAGE_LENGTH);
     }
 
-    public function tableData(array $request, ?int $ownerId, bool $activeOnly = false): array
+    public function tableData(array $request, ?int $ownerId): array
     {
         $searchColumns = ['content.name', 'content_type.name', 'status.name'];
 
         return $this->dataTablePage(
-            $this->recordQuery($this->db->table($this->table), $ownerId, $activeOnly),
+            $this->recordQuery($this->db->table($this->table), $ownerId),
             $request,
             [...$searchColumns, 'content.is_anonymous'],
             'content.content_id',
@@ -45,9 +45,9 @@ class ContentModel extends Model
         );
     }
 
-    public function record(int $id, ?int $ownerId, bool $activeOnly = false): ?array
+    public function record(int $id, ?int $ownerId): ?array
     {
-        return $this->recordQuery($this->builder(), $ownerId, $activeOnly)
+        return $this->recordQuery($this->builder(), $ownerId)
             ->select('creator.username AS created_by_name, editor.username AS updated_by_name')
             ->join('user AS creator', 'creator.user_id = content.created_by', 'left')
             ->join('user AS editor', 'editor.user_id = content.updated_by', 'left')
@@ -138,22 +138,25 @@ class ContentModel extends Model
             }
 
             $payload ??= ['content' => $latest['content'], 'filesize' => $latest['filesize']];
-            return $versions->submitRevision($id, $fields['name'], $payload, $statusId, $actorId);
+            $saved = $versions->insert($payload + [
+                'content_id' => $id,
+                'name'       => $fields['name'],
+                'status_id'  => $statusId,
+                'created_at' => $now,
+                'created_by' => $actorId,
+            ]);
+
+            return $saved === false ? 'saveFailed' : null;
         });
     }
 
-    public function lockRecord(int $id, ?int $ownerId, bool $activeOnly = false): ?array
+    public function lockRecord(int $id, ?int $ownerId): ?array
     {
         // Serialize header changes and version inserts for the same parent.
         $sql = 'SELECT content.content_id, content.content_type_id, content.name, content.is_anonymous, content_type.code AS type_code'
             . ' FROM content JOIN content_type ON content_type.content_type_id = content.content_type_id'
             . ' WHERE content.content_id = ?';
         $arguments = [$id];
-
-        if ($activeOnly) {
-            $sql .= ' AND content.status_id IN (SELECT status_id FROM status WHERE code = ?)';
-            $arguments[] = ST_ACTIVE;
-        }
 
         if ($ownerId !== null) {
             $sql .= ' AND content.created_by = ?';
@@ -165,11 +168,8 @@ class ContentModel extends Model
         return $result === false ? null : $result->getRowArray();
     }
 
-    private function recordQuery(BaseBuilder $query, ?int $ownerId, bool $activeOnly): BaseBuilder
+    private function recordQuery(BaseBuilder $query, ?int $ownerId): BaseBuilder
     {
-        if ($activeOnly) {
-            $query->where('status.code', ST_ACTIVE);
-        }
         if ($ownerId !== null) {
             $query->where('content.created_by', $ownerId);
         }
