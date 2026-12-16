@@ -60,6 +60,28 @@ final class RecordActionsTest extends CIUnitTestCase
         $this->assertSame([], $this->actions($document->querySelector('main')));
     }
 
+    public function testCrossAuthorScopeStillRequiresEachContentActionPermission(): void
+    {
+        $this->signInWith(['CONTENT_ACCESS_ALL', 'CONTENT_LIST', 'CONTENT_VIEW', 'CONTENT_VERSION_LIST'], []);
+        $content = $this->createMock(ContentModel::class);
+        $content->expects($this->once())->method('tableData')->with([], null)->willReturn(['data' => [[
+            'content_id' => 42, 'name' => 'Other image', 'created_by' => 99, 'is_anonymous' => 0,
+            'type_code' => 'IMAGE', 'type_name' => 'Image', 'status_code' => ST_ACTIVE, 'status_name' => 'Active',
+        ]]]);
+        Factories::injectMock('models', ContentModel::class, $content);
+
+        $ajax = $this->get('content/ajax_list');
+        $ajax->assertStatus(200);
+        $row = json_decode($ajax->response()->getBody(), true, 512, JSON_THROW_ON_ERROR)['data'][0];
+        $document = HTMLDocument::createFromString('<main>' . $row['actions'] . '</main>', LIBXML_NOERROR);
+        $this->assertSame([
+            ['View', 'gic-icon-view', '/content/view/42'],
+            ['Versions', 'gic-icon-versions', '/content/42/versions/list'],
+        ], $this->actions($document->querySelector('main')));
+        $this->get('content/edit/42')->assertStatus(403);
+        $this->get('article/list')->assertStatus(403);
+    }
+
     public function testRoleActionsUseTranslatedLabelsAndPutDeleteLast(): void
     {
         $rights = ['ROLE_LIST', 'ROLE_VIEW', 'ROLE_EDIT', 'ROLE_DELETE'];

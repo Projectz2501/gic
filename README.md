@@ -320,14 +320,18 @@ The layout loads the local Select2 4.2.0 and jQuery 4.1.0 assets once on pages t
 
 ## Content and versions
 
-The Content sidebar links to `/content/list`. After deploying to an existing installation, run the Content status migration and register its action grants.
+The Content sidebar links to `/content/list`. To let an existing role work with content from all authors, grant `CONTENT_ACCESS_ALL` under **Roles → Edit → Resources → Content**. This widens access for the content and version actions already granted to the role. For example, a role needs `CONTENT_EDIT` to edit content from other authors.
+
+On an existing installation, apply the migration and register the resource.
 
 ```bash
-docker compose exec --user www-data app php spark migrate
+docker compose exec --user www-data app php spark migrate --all
 docker compose exec --user www-data app php spark db:seed UserAdministration
 ```
 
-Creating content saves a Submitted header and its first Submitted version together. Editing content or a version appends a Submitted version and keeps the previous payload. Changing the header type requires a new payload. Media is stored as Base64 in the version row. The version reader shows text and images and plays supported audio and video formats inline. Playback and downloads use the version's view permission. The upload limit is 10 MB.
+Creating content saves an active header and its first submitted version together. When an edit or revision creates a new version, it archives earlier submitted versions of the same content in the same transaction. Versions archived before approval stay out of public articles.
+
+Changing the header type requires a new payload. Media is stored as Base64 in the version row. The version reader shows text and images and plays supported audio and video formats inline. Playback and downloads use the version's view permission. The upload limit is 10 MB.
 
 ## AI analysis in content reviews
 

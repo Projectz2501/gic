@@ -138,15 +138,8 @@ class ContentModel extends Model
             }
 
             $payload ??= ['content' => $latest['content'], 'filesize' => $latest['filesize']];
-            $saved = $versions->insert($payload + [
-                'content_id' => $id,
-                'name'       => $fields['name'],
-                'status_id'  => $statusId,
-                'created_at' => $now,
-                'created_by' => $actorId,
-            ]);
 
-            return $saved === false ? 'saveFailed' : null;
+            return $versions->submitRevision($id, $fields['name'], $payload, $statusId, $actorId);
         });
     }
 

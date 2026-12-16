@@ -48,6 +48,7 @@ return [
         'ROLE_ADD' => 'Adicionar perfis',
         'ROLE_EDIT' => 'Editar perfis',
         'ROLE_DELETE' => 'Eliminar perfis',
+        'CONTENT_ACCESS_ALL' => 'Aceder a conteúdos de todos os autores',
         'CONTENT_LIST' => 'Listar conteúdos',
         'CONTENT_VIEW' => 'Ver conteúdos',
         'CONTENT_ADD' => 'Adicionar conteúdos',

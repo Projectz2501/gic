@@ -127,6 +127,7 @@ INSERT INTO `resource` (`code`, `name`, `module`, `created_at`, `created_by`, `s
     ('ROLE_EDIT', 'Edit roles', 'ROLE', @gic_seed_time, 1, @gic_active_status_id),
     ('ROLE_DELETE', 'Delete roles', 'ROLE', @gic_seed_time, 1, @gic_active_status_id),
     -- CONTENT resource definitions.
+    ('CONTENT_ACCESS_ALL', 'Access content from all authors', 'CONTENT', @gic_seed_time, 1, @gic_active_status_id),
     ('CONTENT_LIST', 'List content', 'CONTENT', @gic_seed_time, 1, @gic_active_status_id),
     ('CONTENT_VIEW', 'View content', 'CONTENT', @gic_seed_time, 1, @gic_active_status_id),
     ('CONTENT_ADD', 'Add content', 'CONTENT', @gic_seed_time, 1, @gic_active_status_id),

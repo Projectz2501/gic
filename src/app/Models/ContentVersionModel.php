@@ -103,16 +103,37 @@ class ContentVersionModel extends Model
                 return 'payloadRequired';
             }
 
-            $saved = $this->insert($payload + [
-                'content_id' => $contentId,
-                'name'       => $name,
-                'status_id'  => $statusId,
-                'created_at' => date('Y-m-d H:i:s'),
-                'created_by' => $actorId,
-            ]);
-
-            return $saved === false ? 'saveFailed' : null;
+            return $this->submitRevision($contentId, $name, $payload, $statusId, $actorId);
         });
+    }
+
+    // Both revision paths hold the parent content lock until the transaction commits.
+    public function submitRevision(int $contentId, string $name, array $payload, int $statusId, int $actorId): ?string
+    {
+        $statuses = WorkflowStatus::ids($this->db, 'content_version', [ST_SUBMITTED, ST_ARCHIVED]);
+        if ($statuses === [] || $statusId !== $statuses[ST_SUBMITTED]) {
+            return 'statusUnavailable';
+        }
+
+        $now = date('Y-m-d H:i:s');
+        if (! $this->db->table($this->table)->where(['content_id' => $contentId, 'status_id' => $statusId])->update([
+            'status_id'           => $statuses[ST_ARCHIVED],
+            'archived_unreviewed' => 1,
+            'updated_at'          => $now,
+            'updated_by'          => $actorId,
+        ])) {
+            return 'saveFailed';
+        }
+
+        $saved = $this->insert([
+            'content_id' => $contentId,
+            'name'       => $name,
+            'status_id'  => $statusId,
+            'created_at' => $now,
+            'created_by' => $actorId,
+        ] + $payload);
+
+        return $saved === false ? 'saveFailed' : null;
     }
 
     private function recordQuery(BaseBuilder $query, int $contentId, ?int $ownerId): BaseBuilder

@@ -18,13 +18,20 @@ trait ContentActions
 
     private function ownerId(string $resource): ?int
     {
-        return $this->hasAdministratorResource($resource) ? null : $this->actorId();
+        $allAuthors = str_starts_with($resource, 'CONTENT_') && $this->hasGrantedResource('CONTENT_ACCESS_ALL');
+
+        return $allAuthors || $this->hasAdministratorResource($resource) ? null : $this->actorId();
     }
 
     private function canAccessRecord(string $resource, int $createdBy): bool
     {
-        return $this->hasGrantedResource($resource)
-            && ($createdBy === $this->actorId() || $this->hasAdministratorResource($resource));
+        if (! $this->hasGrantedResource($resource)) {
+            return false;
+        }
+
+        $ownerId = $this->ownerId($resource);
+
+        return $ownerId === null || $ownerId === $createdBy;
     }
 
     private function routeId(string $id): int

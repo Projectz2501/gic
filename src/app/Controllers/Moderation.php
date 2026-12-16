@@ -100,6 +100,7 @@ class Moderation extends BaseController
             $status = match (true) {
                 $row['header_status'] !== ST_ACTIVE => lang('Moderation.inactiveContent'),
                 $row['version_status'] === null => lang('Moderation.missingVersion'),
+                (bool) $row['archived_unreviewed'] => lang('Moderation.supersededVersion'),
                 default => LocalizedLabels::label('status', $row['version_status'], $row['version_status_name']),
             };
             $reviewUrl = $versionQueue !== null && $this->hasGrantedResource($this->resource($versionQueue, false))

@@ -25,6 +25,7 @@ class Administration extends BaseConfig
             'ROLE_DELETE' => 'Delete roles',
         ],
         'CONTENT' => [
+            'CONTENT_ACCESS_ALL'   => 'Access content from all authors',
             'CONTENT_LIST'         => 'List content',
             'CONTENT_VIEW'         => 'View content',
             'CONTENT_ADD'          => 'Add content',
